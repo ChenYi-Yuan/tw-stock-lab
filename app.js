@@ -1,6 +1,14 @@
 'use strict'
 const $=id=>document.getElementById(id), html=(id,value)=>$(id).innerHTML=value
-const api='https://api.finmindtrade.com/api/v4/', colors=['#d28719','#7858dc','#3676d8'], periods=[5,10,20]
+function setSize(xl){
+ document.documentElement.classList.toggle('xl',xl)
+ $('large').setAttribute('aria-pressed',String(!xl))
+ $('extra').setAttribute('aria-pressed',String(xl))
+ try{localStorage.stockpathSize=xl?'xl':'large'}catch{}
+ if(rows.length){plot();historyMatch()}
+}
+const fontSize=()=>parseFloat(getComputedStyle(document.documentElement).fontSize)
+const api='https://api.finmindtrade.com/api/v4/', colors=['#995600','#6742bc','#205bbb'], periods=[5,10,20]
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:2}):'—'
 const signed=n=>(n>0?'+':'')+n.toFixed(2), pct=n=>signed(n*100)+'%', color=n=>n>0?'up':n<0?'down':''
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length
@@ -56,7 +64,7 @@ async function select(k,force=false){
  const data=await daily(k,force)
  if(s!==seq)return
  id=k;rows=data
- $('status').textContent='日線截至 '+rows.at(-1).date+' · 非即時'
+ $('status').textContent='日線截至 '+rows.at(-1).date+'（非即時）'
  quote();plot();guide();historyMatch();backtest();renderWatch();snapshot()
  }catch(e){if(s===seq)$('status').textContent=k+' 查詢失敗，請確認代號或稍後重試。'+(rows.length?'保留原資料。':'')}
 }
@@ -68,7 +76,7 @@ function change(d){
 }
 function quote(){
  const d=rows.at(-1),[diff,r]=change(d)
- html('quote','<div class="row"><h2>'+(names[id]||'台股')+'</h2><span class="tag">'+id+'</span><button id="star">'+(watch.includes(id)?'★ 已自選':'☆ 加自選')+'</button></div><span class="price">'+fmt(d.close)+'</span><strong class="'+color(diff)+'">'+signed(diff)+'　'+pct(r)+'</strong>')
+ html('quote','<div class="row"><h2>'+(names[id]||'台股')+'</h2><span class="tag">'+id+'</span><button id="star">'+(watch.includes(id)?'★ 已自選':'☆ 加自選')+'</button></div><div class="priceRow '+color(diff)+'"><small>收盤</small><span class="price">'+fmt(d.close)+'</span><strong>'+(diff>0?'▲ 漲 ':diff<0?'▼ 跌 ':'平盤 ')+fmt(Math.abs(diff))+'（'+pct(r)+'）</strong></div>')
  $('star').onclick=()=>toggle(id)
  html('stats',metrics([['開盤',fmt(d.open)],['最高',fmt(d.max)],['最低',fmt(d.min)],['成交量（股）',fmt(d.Trading_Volume)]]))
 }
@@ -86,11 +94,12 @@ async function loadWatch(skip){
 const svg=(w,h,body)=>'<svg width="100%" height="'+h+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+body+'</svg>'
 const line=(a,x,y,c,w=2)=>'<path fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" d="'+a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i).toFixed(2)+' '+y(v).toFixed(2)).join('')+'"/>'
 function renderWatch(){
- html('watch',watch.map(k=>{
- const a=cache.get(k)?.slice(-24)||[],d=a.at(-1),p=a.map(x=>x.close),lo=Math.min(...p),hi=Math.max(...p),r=d?change(d)[1]:0
- const spark=svg(76,32,line(p,i=>i*76/Math.max(1,p.length-1),v=>28-24*(v-lo)/(hi-lo||1),r>0?'#e55060':'#049b81',1.7))
- return '<button class="stock '+(id===k?'selected':'')+'" data-id="'+k+'" title="'+(d?.date||'點選查詢')+'"><span>'+(names[k]||k)+'<small>'+k+'</small></span><div style="width:27%">'+spark+'</div><span>'+(editing?'移除':d?fmt(d.close)+'<small class="'+color(r)+'">'+pct(r)+'</small>':'查詢')+'</span></button>'
- }).join('')||'<p>搜尋個股後按「加自選」。</p>')
+ const body=watch.map(k=>{
+ const d=cache.get(k)?.at(-1),r=d?change(d)[1]:0
+ const movement=r>0?'▲':r<0?'▼':''
+ return '<button class="stock '+(id===k?'selected':'')+'" data-id="'+k+'" aria-pressed="'+(id===k)+'" title="'+(d?.date||'點選查詢')+'"><span>'+(names[k]||k)+'<small>'+k+'</small></span><span>'+fmt(d?.close)+'</span><span class="'+color(r)+'">'+(editing?'移除':d?movement+Math.abs(r*100).toFixed(2)+'%':'查詢')+'</span></button>'
+ }).join('')
+ html('watch',body?'<div class="columns"><span>股名</span><span>收盤</span><span>'+(editing?'操作':'漲跌幅')+'</span></div>'+body:'<p>搜尋個股後按「加自選」。</p>')
 }
 const ranges={20:'1 月',60:'3 月',120:'半年',240:'1 年',720:'3 年'}
 $('ranges').onclick=e=>{if(e.target.value){span=+e.target.value;plot()}}
@@ -98,11 +107,11 @@ $('mode').onchange=$('ma').onchange=plot
 function plot(){
  if(!rows.length)return
  html('ranges',Object.entries(ranges).map(([n,l])=>'<button value="'+n+'" class="'+(n==span?'active':'')+'">'+l+'</button>').join(''))
- const a=rows.slice(-span),n=a.length,w=$('plot').clientWidth,h=$('plot').clientHeight,b=h-90,right=w-60
+ const a=rows.slice(-span),n=a.length,w=$('plot').clientWidth,h=$('plot').clientHeight,fs=Math.round(fontSize()*.91),b=h-5*fs,right=w-4.85*fs
  const ma=$('ma').checked,candle=$('mode').selectedIndex,teal='#008d85'
  const vals=a.flatMap(d=>[d.max,d.min,...(ma?d.ma:[])]).filter(Number.isFinite)
  const lo=Math.min(...vals),hi=Math.max(...vals),vol=Math.max(1,...a.map(d=>d.Trading_Volume))
- const X=i=>6+i*(right-6)/Math.max(1,n-1),Y=v=>12+(hi-v)*(b-12)/(hi-lo||1)
+ const X=i=>6+i*(right-6)/Math.max(1,n-1),Y=v=>fs+(hi-v)*(b-fs)/(hi-lo||1)
  let s='<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#21b9a5" stop-opacity=".25"/><stop offset="1" stop-color="#21b9a5" stop-opacity=".01"/></linearGradient></defs>'
  for(let j=0;j<=4;j++){
  const v=lo+(hi-lo)*j/4,y=Y(v)
@@ -110,7 +119,7 @@ function plot(){
  }
  a.forEach((d,i)=>{
  const x=X(i),c=d.close>=d.open?'#e24b60':'#009575',bw=Math.max(.65,Math.min(12,right/n*.64))
- s+='<path stroke="'+c+'" opacity=".48" stroke-width="'+bw+'" d="M'+x+' '+(h-27)+'v-'+(d.Trading_Volume/vol*46)+'"/>'
+ s+='<path stroke="'+c+'" opacity=".48" stroke-width="'+bw+'" d="M'+x+' '+(h-1.7*fs)+'v-'+(d.Trading_Volume/vol*2.6*fs)+'"/>'
  if(candle)s+='<path stroke="'+c+'" d="M'+x+' '+Y(d.max)+'V'+Y(d.min)+'"/><rect fill="'+c+'" x="'+(x-bw/2)+'" width="'+bw+'" y="'+Math.min(Y(d.open),Y(d.close))+'" height="'+Math.max(1,Math.abs(Y(d.open)-Y(d.close)))+'"/>'
  })
  if(!candle){
@@ -118,23 +127,23 @@ function plot(){
  s+=path.replace('fill="none"','fill="url(#fill)"').replace('stroke-width="2.4"','stroke-width="0"').replace('"/>','L'+X(n-1)+' '+b+'L6 '+b+'Z"/>')+path+'<circle cx="'+X(n-1)+'" cy="'+Y(a.at(-1).close)+'" r="4" fill="'+teal+'"/>'
  }
  if(ma)colors.forEach((c,j)=>s+=line(a.map(d=>d.ma[j]),X,Y,c,1.5))
- const count=Math.min(n,w<500?4:7)
+ const count=Math.min(n,Math.max(2,Math.min(7,Math.floor(right/(fs*3.65))+1)))
  for(let j=0;j<count;j++){
  const i=Math.round((n-1)*j/Math.max(1,count-1))
- s+='<text x="'+Math.max(0,X(i)-16)+'" y="'+(h-6)+'">'+(span>240?a[i].date.slice(2,7):a[i].date.slice(5))+'</text>'
+ s+='<text x="'+Math.max(0,X(i)-fs*1.3)+'" y="'+(h-6)+'">'+(span>240?a[i].date.slice(2,7):a[i].date.slice(5))+'</text>'
  }
  html('legend',ma?colors.map((c,i)=>'<strong style="color:'+c+'">━ MA'+periods[i]+'　'+fmt(a.at(-1).ma[i])+'</strong>').join(''):'下方長條為每日成交量')
- html('chart',svg(w,h,'<g fill="#708198" font-size="11">'+s+'<text x="'+(right+6)+'" y="'+(h-42)+'">成交量</text><path id="cross" stroke="#8ba0ae" stroke-dasharray="3 4"/></g>'))
+ html('chart',svg(w,h,'<g fill="#374e67" font-size="'+fs+'">'+s+'<text x="'+(right+6)+'" y="'+(h-2.3*fs)+'">成交量</text><path id="cross" stroke="#8ba0ae" stroke-dasharray="3 4"/></g>'))
  const tip=$('tip');tip.hidden=true
  $('plot').onpointermove=e=>{
  const i=Math.min(n-1,Math.max(0,Math.round((e.clientX-$('plot').getBoundingClientRect().left-6)*(n-1)/(right-6)))),d=a[i]
  $('cross').setAttribute('d','M'+X(i)+' 0V'+(h-25))
- tip.hidden=false;tip.style.left=(X(i)>w/2?8:w-180)+'px'
+ tip.hidden=false;tip.style.left=(X(i)>w/2?8:Math.max(0,w-10*fontSize()))+'px'
  tip.innerHTML=d.date+'<br>開 '+fmt(d.open)+'　收 '+fmt(d.close)+'<br>高 '+fmt(d.max)+'　低 '+fmt(d.min)+'<br>量 '+fmt(d.Trading_Volume)+' 股'
  }
  $('plot').onpointerleave=()=>{tip.hidden=true;$('cross').removeAttribute('d')}
 }
-new ResizeObserver(plot).observe($('plot'))
+new ResizeObserver(()=>{plot();historyMatch()}).observe($('plot'))
 
 class Strategy{
  run(data){
@@ -202,9 +211,9 @@ function historyMatch(){
  if(score>=.7)$('alertLink').textContent='🔔 '+id+' 與 '+yr+' 年出現相似走勢 · 相關係數 '+score.toFixed(3)+'　查看比對 ↓'
  const paths=[latest,segment].map(a=>a.map(d=>(d.close/a[0].close-1)*100))
  const low=Math.min(...paths.flat()),high=Math.max(...paths.flat()),Y=v=>130-116*(v-low)/(high-low||1)
- const graph=svg(560,149,'<path d="M32 '+Y(0)+'H550" stroke="#aabbcc" stroke-dasharray="5 4"/><text x="1" y="'+(Y(0)+4)+'" fill="#74829a" font-size="13">0%</text>'+paths.map((p,j)=>line(p,k=>32+k*25.8,Y,j?'#7957d7':'#00887f',2.8)).join(''))
+ const graph=svg(Math.max(280,$('match').clientWidth),149,'<path d="M40 '+Y(0)+'H'+Math.max(280,$('match').clientWidth)+'" stroke="#aabbcc" stroke-dasharray="5 4"/><text x="1" y="'+Math.min(143,Math.max(fontSize(),Y(0)+4))+'" fill="#74829a" font-size="'+fontSize()+'">0%</text>'+paths.map((p,j)=>line(p,k=>40+k*(Math.max(280,$('match').clientWidth)-46)/20,Y,j?'#603db4':'#006d65',2.8)).join(''))
  const after=rows[i+5]?.date<start?pct(rows[i+5].close/rows[i].close-1):'無獨立資料'
- html('match','<h3 role="status">'+(score>=.7?'🔔 相似走勢提醒':'未達提醒門檻')+' · 最高相關係數 '+score.toFixed(3)+'</h3><p style="color:#00887f">━━ 近期　'+start+' ～ '+latest.at(-1).date+'<br><span style="color:#7957d7">━━ 歷史　'+segment[0].date+' ～ '+segment.at(-1).date+'</span></p>'+graph+'<small>兩段皆從 0% 起算累積漲跌幅</small><p>歷史片段結束後 5 個交易日漲跌 '+after+'。<br>同期比對'+(near&&Date.parse(target)-Date.parse(rows[near.i].date)<7*864e5?'截至 '+rows[near.i].date+'，相關係數 '+near.score.toFixed(3):'資料不足')+'。</p>'+intro+'<details><summary>如何觸發提醒？</summary><p>比較最近 20 筆日報酬與結束於選定年份的 '+count+' 個歷史區間，排除與近期重疊的片段。皮爾森相關係數最高值達 0.70 時顯示站內提醒。同期採同月日或之前一週內最近交易日。大量搜尋可能找到巧合，相關係數不能當成上漲機率。</p></details>')
+ html('match','<h3 role="status">'+(score>=.7?'🔔 相似走勢提醒':'未達提醒門檻')+' · 最高相關係數 '+score.toFixed(3)+'</h3><p style="color:#006d65">━━ 近期　'+start+' ～ '+latest.at(-1).date+'<br><span style="color:#603db4">━━ 歷史　'+segment[0].date+' ～ '+segment.at(-1).date+'</span></p>'+graph+'<small>兩段皆從 0% 起算累積漲跌幅</small><p>歷史片段結束後 5 個交易日漲跌 '+after+'。<br>同期比對'+(near&&Date.parse(target)-Date.parse(rows[near.i].date)<7*864e5?'截至 '+rows[near.i].date+'，相關係數 '+near.score.toFixed(3):'資料不足')+'。</p>'+intro+'<details><summary>如何觸發提醒？</summary><p>比較最近 20 筆日報酬與結束於選定年份的 '+count+' 個歷史區間，排除與近期重疊的片段。皮爾森相關係數最高值達 0.70 時顯示站內提醒。同期採同月日或之前一週內最近交易日。大量搜尋可能找到巧合，相關係數不能當成上漲機率。</p></details>')
 }
 $('year').onchange=historyMatch
 for(let y=2021;y<=Math.max(2021,new Date().getFullYear()-1);y++)$('year').add(new Option(y+' 年',y))
@@ -225,4 +234,9 @@ async function snapshot(){
  }catch{if(s===tickId){token='';$('tick').textContent='報價已停用，請檢查網路、權杖與 Sponsor 權限。'}}
 }
 setInterval(()=>{if(!document.hidden)snapshot()},15000)
+$('large').onclick=()=>setSize(false)
+$('extra').onclick=()=>setSize(true)
+let preferXL=false
+try{preferXL=localStorage.stockpathSize==='xl'}catch{}
+setSize(preferXL)
 renderWatch();catalog();select(id);loadWatch(id)

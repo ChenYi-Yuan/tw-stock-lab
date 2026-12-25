@@ -3,25 +3,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>股徑 StockPath｜台股研究室</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <header><div class="wrap row">
 <a class="logo" href="#"><svg width="34" height="34" viewBox="0 0 34 34"><rect width="34" height="34" rx="10" fill="#49e3c2"/><path d="M6 23L14 14L19 19L28 9M20 9H28V17" fill="none" stroke="#10223b" stroke-width="3"/></svg>股徑 <span>StockPath</span></a>
 <nav><a href="#market">個股行情</a><a href="#history">歷史比對</a><a href="#test">策略回測</a></nav>
-<form id="search"><input id="query" placeholder="搜尋台股代號或名稱" autocomplete="off" aria-label="搜尋台股代號或名稱"><button aria-label="查詢"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><div id="results"></div></form></div></header>
+<form id="search"><input id="query" placeholder="輸入代號或股名" autocomplete="off" aria-label="輸入代號或股名"><button aria-label="查詢"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><div id="results"></div></form>
+<div id="sizes" role="group" aria-label="文字大小"><button id="large" aria-pressed="true">大字</button><button id="extra" aria-pressed="false">特大字</button></div></div></header>
 <main class="wrap" id="market">
-<div class="row title"><h1>台股研究室</h1><span id="status" role="status">正在取得日線…</span><button id="refresh">↻　更新</button><button class="primary" id="setup">盤中報價</button></div>
+<div class="row title"><h1>台股研究室</h1><span id="status" role="status">正在取得日線…</span><button id="refresh" class="primary">更新日線</button><button id="setup">會員報價設定</button></div>
 <div id="tick" role="status"></div>
 <a id="alertLink" href="#history" role="status"></a>
 <div class="grid">
-<section><div id="quote"></div>
+<section><div id="quote"></div><div id="stats"></div>
 <div class="row tools"><div id="ranges"></div><label><input type="checkbox" id="ma" checked> 均線</label><select id="mode" aria-label="圖表類型"><option>走勢線</option><option>K 線</option></select></div>
 <div id="legend"></div><div id="plot"><div id="chart"></div><div id="tip" hidden></div></div>
-<div id="stats"></div></section>
-<aside><section><div class="row"><h2>我的自選</h2><button id="edit">編輯</button></div><div id="watch"></div></section>
+</section>
+<aside><section><div class="row"><h2>自選股</h2><button id="edit">編輯</button></div><div id="watch"></div></section>
 <section id="guide"></section></aside>
 <section id="history"><div class="row"><h2>歷史走勢比對</h2><select id="year" aria-label="比對年份"></select></div><div id="match"></div></section>
 <section id="test"><div class="row"><h2>策略回測</h2><select id="strategy" aria-label="回測策略"><option>MA 均線</option><option>ROC 動能</option></select></div><div id="report"></div></section></div>
-<footer>課堂研究工具 · 投資有賺有賠，請衡量自身風險承受能力。歷史報酬不保證未來獲利。<br>資料來自 <a href="https://finmind.github.io/tutor/TaiwanMarket/Technical/">FinMind</a> 未還原日線，除權息、分割或缺漏可能扭曲結果。紅漲綠跌，幣別為新臺幣。 <a href="https://mis.twse.com.tw/stock/index.jsp">證交所即時行情 ↗</a></footer>
+<footer>課堂研究工具 · 投資有賺有賠，請衡量自身風險承受能力。歷史報酬不保證未來獲利。<br>資料來自 <a href="https://finmind.github.io/tutor/TaiwanMarket/Technical/">FinMind</a> 未還原日線，除權息、分割或缺漏可能扭曲結果。紅漲綠跌，幣別為新臺幣。</footer>
 </main>
-<dialog id="settings"><h2>盤中報價</h2><p>使用自己的 <a href="https://finmind.github.io/tutor/TaiwanMarket/RealTime/" target="_blank" rel="noopener">FinMind Sponsor</a> 權杖，每 15 秒查詢一次選定個股。僅在本頁記憶體保留，直接送往 FinMind。請留意方案配額。</p><p>免費模式可查日線，也可前往 <a href="https://mis.twse.com.tw/stock/index.jsp" target="_blank" rel="noopener">證交所查看即時行情 ↗</a>。網站的分析一律採日線。</p><input id="key" type="password" placeholder="FinMind API Token" autocomplete="off"><div class="row"><button id="stop">停用並清除</button><button onclick="settings.close()">取消</button><button id="start" class="primary">啟用</button></div></dialog>
-<script src="app.js"></script></html>
+<dialog id="settings"><h2>盤中報價</h2><p>使用自己的 <a href="https://finmind.github.io/tutor/TaiwanMarket/RealTime/" target="_blank" rel="noopener">FinMind Sponsor</a> 權杖，每 15 秒查詢一次選定個股。僅在本頁記憶體保留，直接送往 FinMind。請留意方案配額。</p><p>免費模式可查日線。網站的分析一律採日線。</p><input id="key" type="password" placeholder="FinMind API Token" autocomplete="off"><div class="row"><button id="stop">停用並清除</button><button onclick="settings.close()">取消</button><button id="start" class="primary">啟用</button></div></dialog>
+<script src="app.js?v=2"></script></html>
