@@ -17,10 +17,10 @@ let names={'2330':'台積電','2317':'鴻海','2454':'聯發科','0050':'元大�
 let watch=['2330','2317','2454','2308','0050']
 try{const saved=JSON.parse(localStorage.stockpath);if(Array.isArray(saved))watch=saved.filter(valid).slice(0,10)}catch{}
 function valid(id){return /^\d{4,6}[A-Z]?$/.test(id)}
-let id='2330', rows=[],span=60,editing=false,seq=0,token='',tickId=0
+let id='2330', rows=[],span=60,editing=false,seq=0
 const cache=new Map()
-async function fetchData(path,headers={}){
- const res=await fetch(api+path,{headers,signal:AbortSignal.timeout(18000),redirect:'error'})
+async function fetchData(path){
+ const res=await fetch(api+path,{signal:AbortSignal.timeout(18000),redirect:'error'})
  const json=await res.json()
  if(!res.ok||!Array.isArray(json.data))throw Error('無法取得資料')
  return json.data
@@ -65,7 +65,7 @@ async function select(k,force=false){
  if(s!==seq)return
  id=k;rows=data
  $('status').textContent='日線截至 '+rows.at(-1).date+'（非即時）'
- quote();plot();guide();historyMatch();backtest();renderWatch();snapshot()
+ quote();plot();guide();historyMatch();backtest();renderWatch()
  }catch(e){if(s===seq)$('status').textContent=k+' 查詢失敗，請確認代號或稍後重試。'+(rows.length?'保留原資料。':'')}
 }
 $('refresh').onclick=()=>{select(id,true);loadWatch(id)}
@@ -171,69 +171,94 @@ class Momentum extends Strategy{
 const strategy=()=>$('strategy').selectedIndex?new Momentum():new MovingAverage()
 function guide(){
  const d=rows.at(-1),sig=strategy().signal(d),roc=$('strategy').selectedIndex
- const label=roc?'ROC 10 日 '+(d.roc==null?'—':pct(d.roc)):sig>0?'均線多頭排列':sig<0?'均線空頭排列':'均線尚未形成排列'
- html('guide','<div class="row"><h2>操作指南</h2><a href="#test">查看回測 ↓</a></div><h3>'+label+'</h3><p>'+(rows.length<(roc?11:20)?'交易天數不足，暫不判讀。':sig>0?'空手可模擬於次日開盤進場。若以收盤價 '+fmt(d.close)+' 元試算，跌 5% 為 '+fmt(d.close*.95)+' 元。實際停損依成交價重算。':sig<0?'空手先觀察，持有者可模擬次日開盤出場。等訊號轉強再評估進場。':'空手等待訊號，持有者留意收盤是否較買價跌 5%。跳空可能讓損失更大。')+'</p><small>依 '+d.date+' 收盤資料模擬</small>')
+ const label=roc?'ROC 10 日 '+(d.roc==null?'—':pct(d.roc)):sig>0?'均線多頭排列':sig<0?'均線空頭排列':'均線趨勢未明'
+ html('guide','<div class="row"><h2>策略訊號</h2><a href="#test">查看回測 ↓</a></div><h3>'+label+'</h3><p>'+(rows.length<(roc?11:20)?'交易天數不足，暫不判讀。':sig>0?'策略符合進場條件。若尚未持有，模擬於次一交易日開盤買進。若以收盤價 '+fmt(d.close)+' 元試算，跌 5% 為 '+fmt(d.close*.95)+' 元。實際停損依成交價重算。':sig<0?'策略符合出場條件。若持有部位，模擬於次一交易日開盤賣出。':'目前未觸發進出場訊號。持有部位若收盤價較成本價下跌 5% 以上，將觸發停損。跳空可能擴大實際損失。')+'</p><small>依 '+d.date+' 收盤資料模擬</small>')
 }
 function backtest(){
  if(!rows.length)return
  guide()
  if(rows.length<22)return html('report','<p>日線資料不足，暫不回測。</p>')
  const {balance,dd,log,entry,sample}=strategy().run(rows)
- const desc=$('strategy').selectedIndex?'10 日變動率大於零買進，小於零賣出。':'MA5 ＞ MA10 ＞ MA20 買進，反向排列賣出。'
- html('report','<p>'+sample[1].date+' 至 '+sample.at(-1).date+'</p><div class="metrics">'+metrics([['策略淨報酬',pct(balance-1)],['最大回落',pct(dd)],['買進持有',pct(sample.at(-1).close*.996/(sample[1].open*1.001)-1)],['平倉勝率',log.length?pct(log.filter(x=>x[2]>0).length/log.length):'—']])+'</div><details><summary>交易紀錄（'+log.length+' 筆平倉）</summary>'+(entry?'<p>'+entry.date+' 買入 '+fmt(entry.open)+'，尚未平倉</p>':'')+log.map(([a,b,r])=>'<p>'+a.date+' 買 '+fmt(a.open)+'<br>'+b.date+' 賣 '+fmt(b.open)+'　'+pct(r)+'</p>').join('')+'</details><p>'+desc+'收盤跌至買價 95% 以下或等於該價時停損。全部訊號於次日開盤執行。</p><details><summary>成本與計算假設</summary><p>最多 240 個交易日，每次全額投入，可買小數股。假設買入成本 0.1%、賣出 0.4%，含模擬稅費，不計滑價與股息。每日按收盤扣除預估賣出成本估值，期末未平倉計入淨報酬，勝率只計平倉。最大回落為淨值自高點的最大跌幅。</p></details>')
+ const desc=$('strategy').selectedIndex?'10 日變動率（ROC）為正時買進，為負時賣出。':'5 日、10 日及 20 日均線由高至低排列時買進，由低至高排列時賣出。'
+ html('report','<p>'+sample[1].date+' 至 '+sample.at(-1).date+'</p><div class="metrics">'+metrics([['策略淨報酬率',pct(balance-1)],['最大回撤',pct(dd)],['買進持有報酬率',pct(sample.at(-1).close*.996/(sample[1].open*1.001)-1)],['已平倉勝率',log.length?(100*log.filter(x=>x[2]>0).length/log.length).toFixed(2)+'%':'—']])+'</div><details><summary>模擬交易明細（已平倉 '+log.length+' 筆）</summary>'+(entry?'<p>'+entry.date+' 買入 '+fmt(entry.open)+'，尚未平倉</p>':'')+log.map(([a,b,r])=>'<p>'+a.date+' 買進 '+fmt(a.open)+'<br>'+b.date+' 賣出 '+fmt(b.open)+'<br>淨報酬率 '+pct(r)+'</p>').join('')+'</details><p>'+desc+'</p><p>收盤價較買進價下跌 5% 或以上時觸發停損。所有訊號均於次一交易日開盤模擬成交。</p><details><summary>回測假設與交易成本</summary><p>回測期間最長為 240 個交易日。每次以全部可用資金進場，允許以小數股數模擬交易。</p><p>買進與賣出成本分別假設為成交金額的 0.1% 與 0.4%，包含模擬稅費，未計入滑價與股息。</p><p>每日依收盤價估值並扣除預估賣出成本。策略淨報酬率包含期末未實現損益。勝率僅計入已平倉交易。最大回撤為資產淨值自歷史高點的最大跌幅。</p></details>')
 }
 $('strategy').onchange=backtest
 function corr(a,b){
  const x=mean(a),y=mean(b)
  let num=0,u=0,v=0
  a.forEach((n,i)=>{num+=(n-x)*(b[i]-y);u+=(n-x)**2;v+=(b[i]-y)**2})
- return u*v?num/Math.sqrt(u*v):NaN
+ return u*v?Math.max(-1,Math.min(1,num/Math.sqrt(u*v))):NaN
 }
+const curve=a=>a.map(d=>100*(d.close/a[0].close-1))
+function findCurves(data,year){
+ const recent=data.slice(-21),current=curve(recent),matches=[]
+ for(let i=20;i<data.length-21;i++){
+  if(year&&Number(data[i].date.slice(0,4))!==year)continue
+  const segment=data.slice(i-20,i+1),past=curve(segment)
+  const score=corr(current,past)
+  if(!Number.isFinite(score))continue
+  const gap=mean(past.slice(1).map((v,j)=>Math.abs(v-current[j+1])))
+  matches.push({i,segment,past,score,gap})
+ }
+ matches.sort((a,b)=>b.score-a.score||a.gap-b.gap)
+ const picks=[]
+ for(const item of matches){
+  if(picks.every(p=>Math.abs(p.i-item.i)>20))picks.push(item)
+  if(picks.length===3)break
+ }
+ return {recent,current,picks,count:matches.length}
+}
+let rank=0,comparison=null
 function historyMatch(){
  $('alertLink').textContent=''
  if(!rows.length)return
- const yr=+$('year').value,latest=rows.slice(-21),start=latest[0].date
- const r=latest.slice(1).map(d=>d.ret),target=yr+latest.at(-1).date.slice(4)
- let best,near,count=0
- for(let i=20;i<rows.length&&rows[i].date<start;i++){
- const d=rows[i]
- if(+d.date.slice(0,4)!==yr)continue
- const segment=rows.slice(i-20,i+1),score=corr(r,segment.slice(1).map(x=>x.ret))
- if(!Number.isFinite(score))continue
- const item={score,segment,i}
- count++
- if(!best||score>best.score)best=item
- if(d.date<=target)near=item
+ const year=Number($('year').value)
+ if(comparison?.data!==rows||comparison.year!==year){
+  rank=0
+  comparison={data:rows,year,...findCurves(rows,year)}
  }
- const intro='<p>2021 與 2027 都是元旦在星期五的平年。交易日會因休市而不同，星期排列不代表行情會重演。</p>'
- if(!best||latest.length<21)return html('match',intro+'<p>沒有足夠且不重疊的資料可比對。</p>')
- const {score,segment,i}=best
- if(score>=.7)$('alertLink').textContent='🔔 '+id+' 與 '+yr+' 年出現相似走勢 · 相關係數 '+score.toFixed(3)+'　查看比對 ↓'
- const paths=[latest,segment].map(a=>a.map(d=>(d.close/a[0].close-1)*100))
- const low=Math.min(...paths.flat()),high=Math.max(...paths.flat()),Y=v=>130-116*(v-low)/(high-low||1)
- const graph=svg(Math.max(280,$('match').clientWidth),149,'<path d="M40 '+Y(0)+'H'+Math.max(280,$('match').clientWidth)+'" stroke="#aabbcc" stroke-dasharray="5 4"/><text x="1" y="'+Math.min(143,Math.max(fontSize(),Y(0)+4))+'" fill="#c4cdd8" font-size="'+fontSize()+'">0%</text>'+paths.map((p,j)=>line(p,k=>40+k*(Math.max(280,$('match').clientWidth)-46)/20,Y,j?'#d5a0ff':'#59edd8',2.8)).join(''))
- const after=rows[i+5]?.date<start?pct(rows[i+5].close/rows[i].close-1):'無獨立資料'
- html('match','<h3 role="status">'+(score>=.7?'🔔 相似走勢提醒':'未達提醒門檻')+' · 最高相關係數 '+score.toFixed(3)+'</h3><p style="color:#59edd8">━━ 近期　'+start+' ～ '+latest.at(-1).date+'<br><span style="color:#d5a0ff">━━ 歷史　'+segment[0].date+' ～ '+segment.at(-1).date+'</span></p>'+graph+'<small>兩段皆從 0% 起算累積漲跌幅</small><p>歷史片段結束後 5 個交易日漲跌 '+after+'。<br>同期比對'+(near&&Date.parse(target)-Date.parse(rows[near.i].date)<7*864e5?'截至 '+rows[near.i].date+'，相關係數 '+near.score.toFixed(3):'資料不足')+'。</p>'+intro+'<details><summary>如何觸發提醒？</summary><p>比較最近 20 筆日報酬與結束於選定年份的 '+count+' 個歷史區間，排除與近期重疊的片段。皮爾森相關係數最高值達 0.70 時顯示站內提醒。同期採同月日或之前一週內最近交易日。大量搜尋可能找到巧合，相關係數不能當成上漲機率。</p></details>')
+ const {recent,current,picks,count}=comparison
+ if(!picks.length)return html('match','<p>所選期間缺少可比較的走勢。請改選其他年份，或確認有足夠的收盤價變化。</p>')
+ const best=picks[0]
+ if(best.score>=.9)$('alertLink').textContent=id+' 歷史相似走勢提醒 · 曲線相關係數 '+best.score.toFixed(3)+'　查看比對 ↓'
+ const {i,segment,past,score,gap}=picks[rank]
+ const period=a=>'<time>'+a[0].date+'</time> 至 <time>'+a.at(-1).date+'</time>'
+ const w=$('match').clientWidth||480,fs=fontSize()*.9,h=fs*12
+ const bound=Math.max(.1,...current.concat(past).map(Math.abs))
+ const left=fs*(bound>=100?4:3.3),right=w-10,base=h*.44
+ const x=k=>left+k*(right-left)/20,y=v=>base-v/bound*(base-fs)
+ let body=''
+ for(const v of [bound,0,-bound]){
+  body+='<path d="M'+left+' '+y(v)+'H'+right+'" stroke="'+(v?'#414b5a':'#8796a7')+'" stroke-dasharray="5 5"/><text x="0" y="'+(y(v)+fs*.32)+'">'+(v?v.toFixed(bound<10?1:0):0)+'%</text>'
+ }
+ for(const k of (w<500?[0,10,20]:[0,5,10,15,20])){
+  body+='<text x="'+x(k)+'" y="'+(h-4)+'" text-anchor="'+(k===0?'start':k===20?'end':'middle')+'">'+(k?(w<500?k+'日':'第 '+k+' 日'):'起點')+'</text>'
+ }
+ body+=line(past,x,y,'#d5a0ff',3.5).replace('<path','<path stroke-dasharray="9 5"')+line(current,x,y,'#59edd8',3)
+ const graph=svg(w,h,'<g fill="#d3dbe6" font-size="'+fs+'">'+body+'</g>')
+ const after=i+5<rows.length-21?pct(rows[i+5].close/rows[i].close-1):'後續資料不足'
+ const buttons=picks.map((_,j)=>'<button data-rank="'+j+'" aria-pressed="'+(rank===j)+'">第 '+(j+1)+' 名</button>').join('')
+ const open=$('match').querySelector?.('details')?.open
+ html('match','<p>近 20 個交易日共比對 '+count.toLocaleString('en-US')+' 段歷史走勢。</p>'+
+ '<div class="row ranks">'+buttons+'</div><div role="status">'+
+ '<h3>'+(score>=.9?'高度相似':score>=.7?'走勢相近':'相似度有限')+'　<span>曲線相關係數 '+score.toFixed(3)+'</span></h3>'+
+ '<p class="recent">━━ 近期　'+period(recent)+'</p><p class="past">┄┄ 歷史　'+period(segment)+'</p></div>'+
+ graph+'<p>以 0% 為起點，兩條曲線平均相差 '+gap.toFixed(2)+' 個百分點。</p>'+
+ '<div class="metrics">'+metrics([['該歷史區間漲跌幅',pct(past.at(-1)/100)],['其後 5 個交易日漲跌幅',after]])+'</div>'+
+ '<small>後續漲跌僅代表該次歷史結果，無法預測本次行情。</small>'+
+ '<details '+(open?'open':'')+'><summary>比對方法與提醒條件</summary><p>以 21 筆收盤價計算 20 個交易日的累積漲跌幅，使用皮爾森相關係數衡量曲線形狀。係數越接近 1，走勢方向越一致，漲跌幅度仍可能不同。</p><p>從 2020 年 11 月起的可用資料中，按區間結束年份篩選，排除與近期重疊的日期，最多列出三段彼此不重疊的走勢。最高係數達 0.90 時顯示提醒。大量比對可能找到偶然相似的走勢。</p></details>')
+}
+$('match').onclick=e=>{
+ const button=e.target.closest('[data-rank]')
+ if(!button)return
+ rank=Number(button.dataset.rank)
+ historyMatch()
+ $('match').querySelector('[aria-pressed="true"]').focus({preventScroll:true})
 }
 $('year').onchange=historyMatch
-for(let y=2021;y<=Math.max(2021,new Date().getFullYear()-1);y++)$('year').add(new Option(y+' 年',y))
-$('setup').onclick=()=>$('settings').showModal()
-$('settings').onclose=()=>$('key').value=''
-$('stop').onclick=()=>{token='';tickId++;html('tick','');$('settings').close()}
-$('start').onclick=()=>{if($('key').value.trim()){token=$('key').value.trim();$('settings').close();snapshot()}}
-async function snapshot(){
- if(!token)return
- const s=++tickId
- $('tick').textContent=id+' 報價查詢中…'
- try{
- const data=await fetchData('taiwan_stock_tick_snapshot?data_id='+id,{Authorization:'Bearer '+token})
- if(s!==tickId)return
- const d=data.find(x=>x.stock_id===id)
- if(!d||!d.date||!Number.isFinite(d.close))throw Error()
- $('tick').textContent=id+' 行情快照　'+fmt(d.close)+' 元　來源時間 '+d.date+'（可能為試撮或前次成交，請核對時間）'
- }catch{if(s===tickId){token='';$('tick').textContent='報價已停用，請檢查網路、權杖與 Sponsor 權限。'}}
-}
-setInterval(()=>{if(!document.hidden)snapshot()},15000)
+for(let y=new Date().getFullYear();y>=2020;y--)$('year').add(new Option(y+' 年',y))
+
+
 $('large').onclick=()=>setSize(false)
 $('extra').onclick=()=>setSize(true)
 let preferXL=false
