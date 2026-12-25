@@ -1,4 +1,4 @@
-# 股市放大鏡
+# 股董
 
 繁體中文台股課堂實驗網站。以瀏覽器直接讀取 [FinMind 技術面資料](https://finmind.github.io/tutor/TaiwanMarket/Technical/)，不需建置或伺服器。直接開啟 index.html 或在 GitHub Pages 選擇 main 分支的根目錄。需要網路，資料供應商可能限制頻率。
 
