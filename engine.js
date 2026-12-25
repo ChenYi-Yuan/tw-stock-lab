@@ -81,6 +81,21 @@ const Model=(()=>{
   const why=trio.error||five.error||([trio,five].some(r=>r.count<10)?'任一期平倉不足 10 筆':[trio,five].some(r=>r.ret<=r.bench)?'未同時勝過 0050':[trio,five].some(r=>r.ret<=0||r.expect<=0)?'報酬或期望值未達正值':'')
   return {trio,five,why,eligible:!why&&five.next==='進場'&&trio.next==='進場'}
  }
- return {prepare,evaluate,simulate,net,tax,rules}
+ function radar(data,margin,flows,revs){
+  const d=data.at(-1)
+  const m=margin?.find(t=>t.date===d.date)
+  const delta=m?.MarginPurchaseYesterdayBalance>0?m.MarginPurchaseTodayBalance/m.MarginPurchaseYesterdayBalance-1:null
+  const buyers=flows?.filter(t=>t.date===d.date&&['Foreign_Investor','Investment_Trust','Dealer_self','Dealer_Hedging'].includes(t.name))||[]
+  const net=buyers.length===4?buyers.reduce((s,t)=>s+t.buy-t.sell,0):null
+  const pair=revs?.filter(t=>t.create_time<=d.date&&t.revenue>0).sort((a,b)=>a.date.localeCompare(b.date)).slice(-2)||[]
+  const growth=pair.length===2&&Date.parse(pair[1].date)-Date.parse(pair[0].date)<35*86400000&&Date.parse(d.date)-Date.parse(pair[1].date)<75*86400000?pair[1].revenue/pair[0].revenue-1:null
+  const typical=avg(data.slice(-21,-1).map(t=>t.Trading_Volume))
+  const volume=data.length>20&&typical>0?d.Trading_Volume/typical:null
+  const high=data.length>=20&&d.close>=Math.max(...data.slice(-20).map(t=>t.close))*.97
+  const hot=delta>=.05&&high&&volume>=1.5
+  const low=delta<=-.05&&growth!=null&&growth>=-.05&&net>0
+  return {delta,growth,net,volume,hot,low}
+ }
+ return {prepare,evaluate,simulate,net,tax,rules,radar}
 })()
 if(typeof module!=='undefined')module.exports=Model

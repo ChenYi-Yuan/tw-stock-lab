@@ -17,4 +17,13 @@ assert.equal(r.win,0)
 assert(!m.evaluate('2330',data,data,0).eligible)
 assert(m.simulate('2330',data,data,3,3,.05).error)
 assert(m.simulate('2330',data.slice(-120),data,0,5,.05).error)
+const date='2026-12-24'
+const activity=Array.from({length:21},(_,i)=>({date,close:100,Trading_Volume:i===20?200:100}))
+const margin=balance=>[{date,MarginPurchaseYesterdayBalance:100,MarginPurchaseTodayBalance:balance}]
+assert(m.radar(activity,margin(106),[],[]).hot)
+assert(!m.radar(activity,margin(90),[],[]).low)
+const flows=['Foreign_Investor','Investment_Trust','Dealer_self','Dealer_Hedging'].map(name=>({date,name,buy:1,sell:0}))
+const revs=['2026-11-01','2026-12-01'].map(date=>({date,create_time:date,revenue:100}))
+assert(m.radar(activity,margin(90),flows,revs).low)
+assert(!m.radar(activity,margin(90),flows,revs.slice(0,1)).low)
 console.log('PASS')

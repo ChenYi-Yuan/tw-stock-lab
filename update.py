@@ -8,9 +8,9 @@ import urllib.request
 import urllib.parse
 
 ROOT = Path(__file__).resolve().parent
-def read(dataset, code):
+def read(dataset, code, start='2020-11-01'):
     url = 'https://api.finmindtrade.com/api/v4/data?' + urllib.parse.urlencode(
-        dict(dataset=dataset, data_id=code, start_date='2020-11-01'))
+        dict(dataset=dataset, data_id=code, start_date=start))
     for i in range(3):
         try:
             with urllib.request.urlopen(url, timeout=35) as response:
@@ -28,6 +28,13 @@ def load(code):
     if code=='0050':
         assert any(r['date']=='2025-06-18' for r in data[2])
     data.append(read('TaiwanStockInstitutionalInvestorsBuySell',code) if code!='0050' else [])
+    if code!='0050':
+        start=(dt.date.fromisoformat(data[0][-1]['date'])-dt.timedelta(days=160)).isoformat()
+        for dataset in ['TaiwanStockMarginPurchaseShortSale','TaiwanStockMonthRevenue']:
+            try:
+                data.append(read(dataset,code,start))
+            except Exception:
+                data.append([])
     return data
 
 def main():
@@ -46,7 +53,8 @@ for(const [id,data] of Object.entries(series)){
   items.push({id,rule,...result})
  }
 }
-process.stdout.write(JSON.stringify({date,items}))
+const radar=Object.entries(raw).filter(([k])=>k!=='0050').map(([id,a])=>({id,...m.radar(a[0],a[4],a[3],a[5])}))
+process.stdout.write(JSON.stringify({date,items,radar}))
 """
     report=json.loads(subprocess.check_output(['node','-e',js],input=json.dumps(bundle).encode(),cwd=ROOT))
     path=ROOT/'daily.json'
