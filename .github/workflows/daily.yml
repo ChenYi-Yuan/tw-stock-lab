@@ -1,0 +1,25 @@
+name: Daily market research
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 11 * * 1-5'
+permissions:
+  contents: write
+concurrency: daily-research
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: node test-engine.js
+      - run: python3 update.py
+      - name: Publish computed results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daily.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh market research"
+            git push origin HEAD:main
+          fi

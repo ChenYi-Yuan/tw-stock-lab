@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),m=require('./engine.js')
+assert(Math.abs(m.net(100,100,'2330')-((1-.001425-.003)/1.001425-1))<1e-12)
+assert(m.net(100,100,'0050')>m.net(100,100,'2330'))
+const pair=[200,50].map((price,i)=>({date:'2025-06-1'+(7+i),open:price,close:price,max:price,min:price}))
+const split=m.prepare('0050',pair,[],[{date:'2025-06-18',before_price:200,after_price:50}],[])
+assert.equal(split[0].close,split[1].close)
+const data=Array.from({length:2000},(_,i)=>({date:new Date(Date.UTC(2021,0,i+1)).toISOString().slice(0,10),open:100,close:100,s:[0,0,0,0]}))
+data.at(-4).s[0]=1
+data.at(-3).close=94
+data.at(-2).open=93
+let r=m.simulate('2330',data,data,0,5,.05)
+assert.equal(r.count,1)
+assert.equal(r.log[0].sell,data.at(-2).date)
+assert.equal(r.log[0].buy,data.at(-3).date)
+assert.equal(r.expect,m.net(100,93,'2330'))
+assert.equal(r.win,0)
+assert(!m.evaluate('2330',data,data,0).eligible)
+assert(m.simulate('2330',data,data,3,3,.05).error)
+assert(m.simulate('2330',data.slice(-120),data,0,5,.05).error)
+console.log('PASS')
