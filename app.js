@@ -8,7 +8,7 @@ function setSize(xl){
  if(rows.length){plot();historyMatch()}
 }
 const fontSize=()=>parseFloat(getComputedStyle(document.documentElement).fontSize)
-const api='https://api.finmindtrade.com/api/v4/', colors=['#995600','#6742bc','#205bbb'], periods=[5,10,20]
+const api='https://api.finmindtrade.com/api/v4/', colors=['#ffc857','#d5a0ff','#77baff'], periods=[5,10,20]
 const fmt=n=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:2}):'—'
 const signed=n=>(n>0?'+':'')+n.toFixed(2), pct=n=>signed(n*100)+'%', color=n=>n>0?'up':n<0?'down':''
 const mean=a=>a.reduce((s,v)=>s+v,0)/a.length
@@ -108,32 +108,32 @@ function plot(){
  if(!rows.length)return
  html('ranges',Object.entries(ranges).map(([n,l])=>'<button value="'+n+'" class="'+(n==span?'active':'')+'">'+l+'</button>').join(''))
  const a=rows.slice(-span),n=a.length,w=$('plot').clientWidth,h=$('plot').clientHeight,fs=Math.round(fontSize()*.91),b=h-5*fs,right=w-4.85*fs
- const ma=$('ma').checked,candle=$('mode').selectedIndex,teal='#008d85'
+ const ma=$('ma').checked,candle=$('mode').selectedIndex,teal='#59edd8'
  const vals=a.flatMap(d=>[d.max,d.min,...(ma?d.ma:[])]).filter(Number.isFinite)
  const lo=Math.min(...vals),hi=Math.max(...vals),vol=Math.max(1,...a.map(d=>d.Trading_Volume))
  const X=i=>6+i*(right-6)/Math.max(1,n-1),Y=v=>fs+(hi-v)*(b-fs)/(hi-lo||1)
- let s='<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#21b9a5" stop-opacity=".25"/><stop offset="1" stop-color="#21b9a5" stop-opacity=".01"/></linearGradient></defs>'
+ let s='<defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#34bcae" stop-opacity=".25"/><stop offset="1" stop-color="#34bcae" stop-opacity=".01"/></linearGradient></defs>'
  for(let j=0;j<=4;j++){
  const v=lo+(hi-lo)*j/4,y=Y(v)
- s+='<path stroke="#dfe6ed" stroke-dasharray="4 4" d="M0 '+y+'H'+right+'"/><text x="'+(right+6)+'" y="'+(y+4)+'">'+fmt(v)+'</text>'
+ s+='<path stroke="#3a4351" stroke-dasharray="4 4" d="M0 '+y+'H'+right+'"/><text x="'+(right+6)+'" y="'+(y+4)+'">'+fmt(v)+'</text>'
  }
  a.forEach((d,i)=>{
- const x=X(i),c=d.close>=d.open?'#e24b60':'#009575',bw=Math.max(.65,Math.min(12,right/n*.64))
- s+='<path stroke="'+c+'" opacity=".48" stroke-width="'+bw+'" d="M'+x+' '+(h-1.7*fs)+'v-'+(d.Trading_Volume/vol*2.6*fs)+'"/>'
+ const x=X(i),c=d.close>=d.open?'#ff6975':'#41e299',bw=Math.max(.65,Math.min(12,right/n*.64))
+ s+='<path stroke="'+c+'" opacity=".78" stroke-width="'+bw+'" d="M'+x+' '+(h-1.7*fs)+'v-'+(d.Trading_Volume/vol*2.6*fs)+'"/>'
  if(candle)s+='<path stroke="'+c+'" d="M'+x+' '+Y(d.max)+'V'+Y(d.min)+'"/><rect fill="'+c+'" x="'+(x-bw/2)+'" width="'+bw+'" y="'+Math.min(Y(d.open),Y(d.close))+'" height="'+Math.max(1,Math.abs(Y(d.open)-Y(d.close)))+'"/>'
  })
  if(!candle){
  const path=line(a.map(d=>d.close),X,Y,teal,2.4)
  s+=path.replace('fill="none"','fill="url(#fill)"').replace('stroke-width="2.4"','stroke-width="0"').replace('"/>','L'+X(n-1)+' '+b+'L6 '+b+'Z"/>')+path+'<circle cx="'+X(n-1)+'" cy="'+Y(a.at(-1).close)+'" r="4" fill="'+teal+'"/>'
  }
- if(ma)colors.forEach((c,j)=>s+=line(a.map(d=>d.ma[j]),X,Y,c,1.5))
+ if(ma)colors.forEach((c,j)=>s+=line(a.map(d=>d.ma[j]),X,Y,c,2))
  const count=Math.min(n,Math.max(2,Math.min(7,Math.floor(right/(fs*3.65))+1)))
  for(let j=0;j<count;j++){
  const i=Math.round((n-1)*j/Math.max(1,count-1))
  s+='<text x="'+Math.max(0,X(i)-fs*1.3)+'" y="'+(h-6)+'">'+(span>240?a[i].date.slice(2,7):a[i].date.slice(5))+'</text>'
  }
  html('legend',ma?colors.map((c,i)=>'<strong style="color:'+c+'">━ MA'+periods[i]+'　'+fmt(a.at(-1).ma[i])+'</strong>').join(''):'下方長條為每日成交量')
- html('chart',svg(w,h,'<g fill="#374e67" font-size="'+fs+'">'+s+'<text x="'+(right+6)+'" y="'+(h-2.3*fs)+'">成交量</text><path id="cross" stroke="#8ba0ae" stroke-dasharray="3 4"/></g>'))
+ html('chart',svg(w,h,'<g fill="#d3dbe6" font-size="'+fs+'">'+s+'<text x="'+(right+6)+'" y="'+(h-2.3*fs)+'">成交量</text><path id="cross" stroke="#8ba0ae" stroke-dasharray="3 4"/></g>'))
  const tip=$('tip');tip.hidden=true
  $('plot').onpointermove=e=>{
  const i=Math.min(n-1,Math.max(0,Math.round((e.clientX-$('plot').getBoundingClientRect().left-6)*(n-1)/(right-6)))),d=a[i]
@@ -211,9 +211,9 @@ function historyMatch(){
  if(score>=.7)$('alertLink').textContent='🔔 '+id+' 與 '+yr+' 年出現相似走勢 · 相關係數 '+score.toFixed(3)+'　查看比對 ↓'
  const paths=[latest,segment].map(a=>a.map(d=>(d.close/a[0].close-1)*100))
  const low=Math.min(...paths.flat()),high=Math.max(...paths.flat()),Y=v=>130-116*(v-low)/(high-low||1)
- const graph=svg(Math.max(280,$('match').clientWidth),149,'<path d="M40 '+Y(0)+'H'+Math.max(280,$('match').clientWidth)+'" stroke="#aabbcc" stroke-dasharray="5 4"/><text x="1" y="'+Math.min(143,Math.max(fontSize(),Y(0)+4))+'" fill="#74829a" font-size="'+fontSize()+'">0%</text>'+paths.map((p,j)=>line(p,k=>40+k*(Math.max(280,$('match').clientWidth)-46)/20,Y,j?'#603db4':'#006d65',2.8)).join(''))
+ const graph=svg(Math.max(280,$('match').clientWidth),149,'<path d="M40 '+Y(0)+'H'+Math.max(280,$('match').clientWidth)+'" stroke="#aabbcc" stroke-dasharray="5 4"/><text x="1" y="'+Math.min(143,Math.max(fontSize(),Y(0)+4))+'" fill="#c4cdd8" font-size="'+fontSize()+'">0%</text>'+paths.map((p,j)=>line(p,k=>40+k*(Math.max(280,$('match').clientWidth)-46)/20,Y,j?'#d5a0ff':'#59edd8',2.8)).join(''))
  const after=rows[i+5]?.date<start?pct(rows[i+5].close/rows[i].close-1):'無獨立資料'
- html('match','<h3 role="status">'+(score>=.7?'🔔 相似走勢提醒':'未達提醒門檻')+' · 最高相關係數 '+score.toFixed(3)+'</h3><p style="color:#006d65">━━ 近期　'+start+' ～ '+latest.at(-1).date+'<br><span style="color:#603db4">━━ 歷史　'+segment[0].date+' ～ '+segment.at(-1).date+'</span></p>'+graph+'<small>兩段皆從 0% 起算累積漲跌幅</small><p>歷史片段結束後 5 個交易日漲跌 '+after+'。<br>同期比對'+(near&&Date.parse(target)-Date.parse(rows[near.i].date)<7*864e5?'截至 '+rows[near.i].date+'，相關係數 '+near.score.toFixed(3):'資料不足')+'。</p>'+intro+'<details><summary>如何觸發提醒？</summary><p>比較最近 20 筆日報酬與結束於選定年份的 '+count+' 個歷史區間，排除與近期重疊的片段。皮爾森相關係數最高值達 0.70 時顯示站內提醒。同期採同月日或之前一週內最近交易日。大量搜尋可能找到巧合，相關係數不能當成上漲機率。</p></details>')
+ html('match','<h3 role="status">'+(score>=.7?'🔔 相似走勢提醒':'未達提醒門檻')+' · 最高相關係數 '+score.toFixed(3)+'</h3><p style="color:#59edd8">━━ 近期　'+start+' ～ '+latest.at(-1).date+'<br><span style="color:#d5a0ff">━━ 歷史　'+segment[0].date+' ～ '+segment.at(-1).date+'</span></p>'+graph+'<small>兩段皆從 0% 起算累積漲跌幅</small><p>歷史片段結束後 5 個交易日漲跌 '+after+'。<br>同期比對'+(near&&Date.parse(target)-Date.parse(rows[near.i].date)<7*864e5?'截至 '+rows[near.i].date+'，相關係數 '+near.score.toFixed(3):'資料不足')+'。</p>'+intro+'<details><summary>如何觸發提醒？</summary><p>比較最近 20 筆日報酬與結束於選定年份的 '+count+' 個歷史區間，排除與近期重疊的片段。皮爾森相關係數最高值達 0.70 時顯示站內提醒。同期採同月日或之前一週內最近交易日。大量搜尋可能找到巧合，相關係數不能當成上漲機率。</p></details>')
 }
 $('year').onchange=historyMatch
 for(let y=2021;y<=Math.max(2021,new Date().getFullYear()-1);y++)$('year').add(new Option(y+' 年',y))
