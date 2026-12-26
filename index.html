@@ -5,8 +5,8 @@
 <meta name="theme-color" content="#f8f2e4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%20fill%3D%22none%22%20stroke%3D%22%23382a20%22%20stroke-width%3D%223.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%0A%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2257%22%20fill%3D%22%23e8b866%22%20stroke%3D%22none%22/%3E%0A%3Cpath%20d%3D%22M19%20108Q27%2082%2060%2083Q95%2083%20101%20108Q60%20127%2019%20108%22%20fill%3D%22%23356550%22/%3E%0A%3Cpath%20d%3D%22M40%2089L60%20110L79%2089%22%20fill%3D%22%23fff1d3%22/%3E%0A%3Cpath%20d%3D%22M20%2054Q10%2048%2010%2064Q11%2074%2023%2074Q29%2095%2059%2097Q91%2096%2097%2074Q109%2074%20110%2063Q110%2050%20100%2054Q104%2012%2060%2011Q18%2010%2020%2054Z%22%20fill%3D%22%23ffdbb0%22/%3E%0A%3Cpath%20fill%3D%22%23fff8dc%22%20d%3D%22M23%2060Q10%2047%2017%2034Q12%2024%2025%2021Q31%206%2049%2013Q36%2023%2034%2038L24%2041ZM97%2060Q111%2045%20103%2035Q108%2025%2096%2021Q88%206%2072%2013Q87%2026%2086%2038L96%2041Z%22/%3E%0A%3Cpath%20d%3D%22M49%2023Q60%2020%2071%2023M51%2030Q60%2028%2069%2030M31%2044Q40%2038%2047%2042M73%2042Q82%2038%2089%2044%22/%3E%0A%3Cg%20fill%3D%22%23fff4db%22%20stroke-width%3D%224%22%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2260%22%20r%3D%2216%22/%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2260%22%20r%3D%2216%22/%3E%3C/g%3E%0A%3Cpath%20d%3D%22M56%2059Q60%2056%2064%2059M34%2061Q40%2052%2046%2061M74%2061Q80%2052%2086%2061M56%2068Q60%2072%2064%2068%22/%3E%0A%3Cpath%20d%3D%22M42%2079Q50%2093%2060%2092Q71%2092%2078%2079%22%20fill%3D%22%23bd5036%22/%3E%0A%3Cpath%20d%3D%22M60%2074Q48%2068%2036%2080Q48%2087%2060%2080Q72%2087%2084%2080Q73%2068%2060%2074%22%20fill%3D%22%23fff8dc%22/%3E%0A%3Cpath%20d%3D%22M23%2072L28%2072M92%2072H97%22%20stroke%3D%22%23d97657%22%20stroke-width%3D%225%22/%3E%0A%3Cpath%20d%3D%22M78%20104Q80%2091%2093%2094L102%2097Q116%20101%20108%20110L92%20115Z%22%20fill%3D%22%23ffdbb0%22/%3E%0A%3Cpath%20d%3D%22M75%2095Q91%2089%20109%2095L105%20109Q91%20116%2079%20109Z%22%20fill%3D%22%23fff6db%22/%3E%3Cpath%20d%3D%22M78%2099H107%22%20stroke%3D%22%23356550%22/%3E%0A%3Cpath%20d%3D%22M96%2087Q90%2083%2097%2077%22%20stroke%3D%22%23fff9df%22%20stroke-width%3D%224%22/%3E%0A%3C/svg%3E">
 <title>股董｜台股研究室</title>
-<link rel="stylesheet" href="style.css?v=6">
-<header>
+<link rel="stylesheet" href="style.css?v=7">
+<div id="mast"><header>
 <div class="wrap toolbar">
 <a class="logo" href="#today"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#382a20" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="60" cy="60" r="57" fill="#e8b866" stroke="none"/>
@@ -24,19 +24,20 @@
 <path d="M75 95Q91 89 109 95L105 109Q91 116 79 109Z" fill="#fff6db"/><path d="M78 99H107" stroke="#356550"/>
 <path d="M96 87Q90 83 97 77" stroke="#fff9df" stroke-width="4"/>
 </svg><span>股董</span></a>
-<form id="search"><input id="query" placeholder="輸入代號或股名看診" autocomplete="off" aria-label="輸入代號或股名看診"><button aria-label="查詢"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><div id="results"></div></form>
+<form id="search"><input id="query" placeholder="搜尋股名或代號" autocomplete="off" aria-label="搜尋股名或代號"><button aria-label="查詢"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><div id="results"></div></form>
 
 <div class="prefs"><div id="views" role="group" aria-label="看盤模式"><button id="simple" aria-pressed="true">🌱 少年仔</button><button id="expert" aria-pressed="false">🕶️ 老司機</button></div><button id="tea" aria-pressed="false">深茶色</button><div id="sizes" role="group" aria-label="文字大小"><button id="large" aria-pressed="true">大字</button><button id="extra" aria-pressed="false">特大字</button></div></div>
 </div>
 </header>
 <nav aria-label="主要導覽"><div class="wrap">
-<a href="#today"><svg viewBox="0 0 24 24"><path d="M2 19h20M5 16a7 7 0 0 1 14 0M12 3v3M3 7l2 2M21 7l-2 2M1 14h1M22 14h1"/></svg>今日盤勢</a>
-<a href="#clinic"><svg viewBox="0 0 24 24"><circle cx="6" cy="15" r="5"/><circle cx="18" cy="15" r="5"/><path d="M1 14L4 4h3M23 14L20 4h-3M11 14h2"/></svg>個股看診</a>
-<a href="#basket"><svg viewBox="0 0 24 24"><path d="M1 10h22l-3 10H4ZM6 10l4-7M18 10l-4-7M9 14v2M15 14v2"/></svg>私房菜籃</a>
-</div></nav>
+<a href="#today"><svg viewBox="0 0 24 24"><path d="M2 19h20M5 16a7 7 0 0 1 14 0M12 3v3M3 7l2 2M21 7l-2 2M1 14h1M22 14h1"/></svg><span>戰情<span class="long">總覽</span></span></a>
+<a href="#clinic"><svg viewBox="0 0 24 24"><circle cx="6" cy="15" r="5"/><circle cx="18" cy="15" r="5"/><path d="M1 14L4 4h3M23 14L20 4h-3M11 14h2"/></svg><span>個股<span class="long">診斷</span></span></a>
+<a href="#picks"><svg viewBox="0 0 24 24"><path d="M2 3H22L14 13V19L10 21V13Z"/></svg><span>選股<span class="long">回測</span></span></a>
+<a href="#basket"><svg viewBox="0 0 24 24"><path d="M1 10h22l-3 10H4ZM6 10l4-7M18 10l-4-7M9 14v2M15 14v2"/></svg><span>持倉<span class="long">守門員</span></span></a>
+</div></nav></div>
 <main class="wrap"><div id="alarm" role="alert"></div>
 <div id="today" class="page">
-<div class="row title"><h1>榕樹下氣象台</h1><span id="asof" role="status">阿公正在整理收盤資料…</span><button id="reload">更新盤勢</button></div>
+<div class="row title"><h1>戰情總覽</h1><span id="asof" role="status">阿公正在整理收盤資料…</span><button id="reload">更新盤勢</button></div>
 <div id="traffic" role="status"></div><section class="cover"><div id="lead"></div><div class="scenery" aria-hidden="true">
 <svg viewBox="0 0 520 320" preserveAspectRatio="xMaxYMax slice"><circle cx="363" cy="107" r="78" fill="#db713f"/>
 <path fill="#e8d6b6" d="M170 84h120q8-18 30-9q19-26 49-2h83l-41 11ZM278 111h245v-8H412q-10-11-23 0Z"/>
@@ -62,10 +63,10 @@
 <path d="M96 87Q90 83 97 77" stroke="#fff9df" stroke-width="4"/>
 </svg></div></section>
 <div class="row actions"><button class="primary" data-export="today">儲存盤勢圖</button><button data-share="today">分享盤勢</button><small role="status" id="todayNote"></small></div>
-<div class="grid"><section><h2>加權指數走勢</h2><p id="climate"></p><div id="indexChart"></div></section><section><h2>三大法人動向</h2><div id="major"></div></section></div><section class="forPro" id="macro">正在整理市場資料…</section><section id="screen">讀取每日策略…</section>
+<div class="grid"><section><h2>加權指數走勢</h2><p id="climate"></p><div id="indexChart"></div></section><section><h2>三大法人動向</h2><div id="major"></div></section></div><section class="forPro" id="macro">正在整理市場資料…</section><div class="actions row"><a href="#picks">查看今日行動清單 →</a><a href="#journal">檢查持倉 →</a></div>
 </div>
 <div class="page" id="clinic" hidden>
-<div class="row title"><h1>個股看診</h1><span id="status" role="status">正在取得日線…</span><button id="refresh" class="primary">更新日線</button></div>
+<div class="row title"><h1>個股診斷室</h1><span id="status" role="status">正在取得日線…</span><button id="refresh" class="primary">更新日線</button></div>
 <a id="alertLink" href="#history" role="status"></a>
 <section><div id="quote"></div><div id="stats"></div>
 <div class="brief"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#382a20" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
@@ -88,32 +89,54 @@
 <div id="analysis" hidden><div class="grid"><section><div class="row tools"><div id="ranges"></div><label><input type="checkbox" id="ma" checked> 均線</label><select id="mode" aria-label="圖表類型"><option>走勢線</option><option>K 線</option></select></div>
 <div class="forPro"><label class="row"><input type="checkbox" id="costLines" checked>疊加近 20 日買超加權均價</label><small>紫色虛線為外資，金色為投信。以買超股數加權當日收盤價，僅估算買超期間價格，無法代表實際持倉成本。資料不全時不畫線。</small></div><div id="legend"></div><div id="plot"><div id="chart"></div><div id="tip" hidden></div></div>
 </section><aside><section id="guide"></section><section><h2>法人買賣超</h2><div id="funds"></div></section></aside>
-<section id="history"><div class="row"><h2>歷史相似曲線</h2><select id="year" aria-label="比對年份"><option value="0">全部年份</option></select></div><div id="match"></div></section>
-<section id="test"><div class="row"><h2>策略回測</h2><select id="strategy" aria-label="回測策略"><option value="0">MA 均線</option><option value="1">ROC 動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></div>
+<section id="history" style="grid-column:1/-1"><div class="row"><h2>歷史相似曲線</h2><select id="year" aria-label="比對年份"><option value="0">全部年份</option></select></div><div id="match"></div></section>
+</div>
+</div></div>
+<div class="page" id="picks" hidden>
+<div class="row title"><h1>科技選股與回測</h1><small id="batchDate"></small><button id="recheck">重新檢查</button></div>
+<section id="screen" role="status">讀取每日策略…</section>
+<section id="research" class="forPro">
+<h2>量化策略篩選器</h2><p>5 年歷史模擬 · 停損 5% · 已扣估計交易成本</p>
+<form class="row" id="filters">
+<label>策略<select id="ruleFilter"><option value="all">全部策略</option><option value="0">均線排列</option><option value="1">10 日動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></label>
+<label>績效門檻<select id="passFilter"><option value="all">全部研究樣本</option><option value="pass">通過雙期間檢核</option></select></label>
+<label>最低勝率 %<input id="minWin" type="number" min="0" max="100" value="0"></label>
+<label>回撤上限 %<input id="maxLoss" type="number" min="0" max="100" value="100"></label>
+<label>期望值下限 %<input id="minMean" type="number" step="0.1" placeholder="不限"></label><button type="reset">重設</button></form>
+<p id="found" role="status"></p>
+<div class="matrix" tabindex="0" aria-label="可水平捲動的策略回測表"><table><thead><tr><th>個股</th><th>策略</th><th>勝率</th><th>每筆期望值</th><th>最大回撤</th><th>淨報酬</th><th>0050</th><th>平倉</th><th>檢核結果</th></tr></thead><tbody id="resultsTable"></tbody></table></div>
+<small>點選個股可調整回測參數。每筆期望值為已平倉交易的平均淨報酬。研究表包含未通過條件的策略。</small></section>
+<section><details><summary>散戶反指標雷達</summary><p>融資與交易量只描述市場活動，無法證明主力出貨或融資斷頭。點選個股查看檢核規則。</p><div id="batchRadar"></div></details></section>
+<section id="test"><div class="row"><h2 id="tested">個股回測</h2><select id="strategy" aria-label="回測策略"><option value="0">MA 均線</option><option value="1">ROC 動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></div>
 <div class="row actions"><select id="horizon" aria-label="回測期間"><option value="5">近 5 年</option><option value="3">近 3 年</option></select><label for="stopRate">停損 <output id="stopText">5%</output></label></div>
 <input type="range" id="stopRate" min="1" max="20" step=".5" value="5"><div id="report"></div></section></div>
-</div></div>
 <div class="page" id="basket" hidden>
-<div class="row title"><h1>阿公的私房菜籃</h1><button id="basketRefresh">更新自選</button><button id="edit">編輯</button></div>
-<div class="grid"><section><div id="watch"></div><small>點選股票看診，按「加菜籃」即可追蹤。自選股只保存在這台裝置。</small></section>
-<section><h2>養生存股算盤</h2><p>每月投入 <output id="money"></output> 元</p><input aria-label="每月投入金額" id="monthly" type="range" min="1000" max="50000" value="5000" step="1000">
-<p>存 <output id="years"></output> 年</p><input aria-label="投入年數" id="term" type="range" min="1" max="30" value="10">
-<p>假設年殖利率 <output id="rate"></output>%</p><input aria-label="年殖利率" id="yield" type="range" min="0" max="10" step=".5" value="4"><div id="saving" class="metrics"></div>
-<small>假設每月底投入、股價不變，股息按月再投入，不計稅費。月均股息為期末停止再投入後的估算，實際配息金額與時程可能不同。</small></section></div>
-<section id="journal"><div class="row"><h2>交易日記與停損守門員</h2><button id="checkBook">更新收盤檢查</button></div>
+<div class="row title"><h1>個人持倉守門員</h1><a href="#watchlist">私房菜籃 ↓</a></div>
+<section><label class="capital">模擬本金（元）<input id="capital" type="number" min="1" step="1" value="1000000"></label><div id="wealth"></div></section><section id="journal"><div class="row"><h2>交易日記與停損守門員</h2><button id="checkBook">更新收盤檢查</button></div>
 <p>僅在這個瀏覽器保存。報價查詢會送出股票代號，買進理由與金額不會上傳。單筆以原始報價計算，遇分割、除權息需自行核對股數與停損價。</p>
 <form id="journalForm" class="row">
 <label>股票代號<input id="tradeCode" name="code" required maxlength="7" placeholder="2330"></label>
 <label>買進日<input type="date" id="tradeDay" name="day" required></label>
 <label>買進價<input type="number" name="price" id="tradePrice" required min=".01" step=".01"></label>
-<label>股數<input type="number" name="qty" min="1" step="1" required></label>
+<label>股數<input type="number" id="tradeQty" name="qty" min="1" step="1" required></label>
 <label>停損價<input type="number" name="stop" id="tradeStop" required min=".01" step=".01"></label>
-<label>買進理由<input name="reason" id="reason" maxlength="180" required></label>
+<label>停利價（選填）<input name="target" id="target" type="number" min=".01" step=".01"></label><label>買進理由<input name="reason" id="reason" maxlength="180" required></label>
+<div class="forPro riskbox"><h3>風控計算機</h3><div class="row">
+<label>計畫停損幅度 %<input id="loss" type="number" min=".1" max="99" step=".1" value="5"></label>
+<label>獲利與風險比<input id="reward" type="number" min=".1" max="100" step=".1" value="2"></label>
+<button type="button" id="applyPlan">帶入停損與停利</button></div><div class="metrics" id="plan"></div>
+<small>以買進價及自訂比例試算，點位未校正交易跳動單位。僅供模擬。</small></div>
 <button class="primary" id="saveTrade">儲存模擬持倉</button></form>
-<p id="journalMsg" role="status"></p><div id="holdings"></div></section></div>
-<footer><b>資料來源與風險揭露</b>
+<p id="journalMsg" role="status"></p><div id="holdings"></div></section><div class="row title" id="watchlist"><h1>阿公的私房菜籃</h1><button id="basketRefresh">更新自選</button><button id="edit">編輯</button></div>
+<div class="grid"><section><div id="watch"></div><small>點選股票看診，按「加菜籃」即可追蹤。自選股只保存在這台裝置。</small></section>
+<section><h2>養生存股算盤</h2><p>每月投入 <output id="money"></output> 元</p><input aria-label="每月投入金額" id="monthly" type="range" min="1000" max="50000" value="5000" step="1000">
+<p>存 <output id="years"></output> 年</p><input aria-label="投入年數" id="term" type="range" min="1" max="30" value="10">
+<p>假設年殖利率 <output id="rate"></output>%</p><input aria-label="年殖利率" id="yield" type="range" min="0" max="10" step=".5" value="4"><div id="saving" class="metrics"></div>
+<small>假設每月底投入、股價不變，股息按月再投入，不計稅費。月均股息為期末停止再投入後的估算，實際配息金額與時程可能不同。</small></section></div>
+</div>
+<footer><b>資料來源與風險揭露</b><p>備援資料由臺灣證券交易所提供，採用<a href="https://data.gov.tw/dataset/11549">個股日成交資訊</a>與<a href="https://data.gov.tw/dataset/11755">加權指數歷史資料</a>，依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>利用。</p>
 <p>本網站採用 <a href="https://finmind.github.io/tutor/TaiwanMarket/Technical/">FinMind</a> 日線資料。行情與持倉採原始價格，策略回測依除權息與分割參考價調整，價格以新臺幣計價。除權息、股票分割及資料缺漏可能影響分析結果。</p>
 <p>技術指標與策略回測僅供研究參考，不構成個別投資建議。歷史績效不代表未來報酬，投資人應自行評估市場風險及承受損失的能力。</p></footer>
 </main>
 
-<script src="engine.js?v=6"></script><script src="app.js?v=6"></script></html>
+<script src="engine.js?v=7"></script><script src="views.js?v=7"></script><script src="app.js?v=7"></script></html>

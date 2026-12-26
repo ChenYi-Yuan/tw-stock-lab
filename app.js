@@ -19,9 +19,20 @@ try{const saved=JSON.parse(localStorage.stockpath);if(Array.isArray(saved))watch
 function valid(id){return /^\d{4,6}[A-Z]?$/.test(id)}
 let id='2330', rows=[],span=60,editing=false,seq=0
 const cache=new Map()
+let limitedUntil=0,batchPromise
+const pending=new Map()
 async function fetchData(path){
+ if(pending.has(path))return pending.get(path)
+ const task=requestData(path)
+ pending.set(path,task)
+ try{return await task}finally{pending.delete(path)}
+}
+async function requestData(path){
+ if(Date.now()<limitedUntil)throw Error('免費額度暫停')
+
  const res=await fetch(api+path,{signal:AbortSignal.timeout(18000),redirect:'error'})
  const json=await res.json()
+ if(json.status===402||res.status===402)limitedUntil=Date.now()+300000
  if(!res.ok||!Array.isArray(json.data))throw Error('無法取得資料')
  return json.data
 }
@@ -41,32 +52,42 @@ $('query').oninput=suggest
 $('search').onsubmit=e=>{e.preventDefault();const q=$('query').value.trim().toUpperCase();const k=valid(q)?q:$('results').firstElementChild?.dataset.id;if(k)clinic(k);else html('results','<p>請輸入有效的股票代號或名稱。</p>')}
 document.onclick=e=>{
  const k=e.target.closest('[data-id]')?.dataset.id
- if(k){const r=e.target.closest('[data-rule]');if(r){$('strategy').value=r.dataset.rule;$('stopRate').value='5';expand(true)}if(editing&&$('watch').contains(e.target))toggle(k);else clinic(k)}
+ if(k){const r=e.target.closest('[data-rule]');if(r){$('strategy').value=r.dataset.rule;$('stopRate').value='5';select(k);location.hash='test';$('test').scrollIntoView();return}if(editing&&$('watch').contains(e.target))toggle(k);else clinic(k)}
  if(!$('search').contains(e.target))html('results','')
 }
 async function daily(k,force=false){
  if(!force&&cache.has(k)&&Date.now()-cache.get(k).loaded<300000)return cache.get(k)
- const data=(await fetchData('data?dataset=TaiwanStockPrice&data_id='+k+'&start_date=2020-11-01')).filter(x=>x.stock_id===k&&x.close>0&&x.open>0&&/^\d{4}-\d\d-\d\d$/.test(x.date)).sort((a,b)=>a.date.localeCompare(b.date))
+ let raw=await fetchData('data?dataset=TaiwanStockPrice&data_id='+k+'&start_date=2020-11-01').catch(()=>null)
+ const fallback=!raw?.length
+ if(fallback){
+  await batchPromise
+  const q=latestScreen?.twse?.quotes?.[k]
+  if(k==='TAIEX')raw=(latestScreen?.twse?.index||[]).map(([date,open,max,min,close])=>({date,open,max,min,close,stock_id:k}))
+  else raw=q?[{date:q[1],open:q[2],max:q[3],min:q[4],close:q[5],spread:q[6],Trading_Volume:q[7],stock_id:k}]:[]
+  const prior=cache.get(k)
+  if(prior?.length&&prior.at(-1).date>=raw.at(-1)?.date)return prior
+ }
+ const data=raw.filter(x=>x.stock_id===k&&x.close>0&&x.open>0&&/^\d{4}-\d\d-\d\d$/.test(x.date)).sort((a,b)=>a.date.localeCompare(b.date))
  if(!data.length)throw Error()
  data.forEach((x,i)=>{
  x.ma=periods.map(n=>i+1>=n?mean(data.slice(i+1-n,i+1).map(d=>d.close)):null)
  x.roc=i>=10?x.close/data[i-10].close-1:null
  x.ret=i?x.close/data[i-1].close-1:null
  })
- data.loaded=Date.now();cache.set(k,data);return data
+ data.fallback=fallback;data.loaded=Date.now();cache.set(k,data);return data
 }
 async function select(k,force=false){
  if(!valid(k))return
- const s=++seq
+ const s=++seq; $('tested').textContent='查詢 '+k+' 中…'
  $('query').value='';suggest()
  $('status').textContent='查詢 '+k+' 中…'
  try{
  const data=await daily(k,force)
  if(s!==seq)return
- id=k;rows=data
- $('status').textContent='日線截至 '+rows.at(-1).date+'（非即時）'
+ id=k;rows=data;$('tested').textContent=k+' '+(names[k]||'')+' 回測'
+ $('status').textContent='日線截至 '+rows.at(-1).date+(data.fallback?'（證交所備援，僅單日）':'（非即時）')
  quote();plot();historyMatch();backtest();renderWatch();diagnosis();renderBook()
- }catch(e){if(s===seq)$('status').textContent=k+' 查詢失敗，請確認代號或稍後重試。'+(rows.length?'保留原資料。':'')}
+ }catch(e){if(s===seq)$('tested').textContent=k+' 讀取失敗，以下保留 '+id+' 的結果';if(s===seq)$('status').textContent=k+' 查詢失敗，請確認代號或稍後重試。'+(rows.length?'保留原資料。':'')}
 }
 $('refresh').onclick=()=>{benchmark=null;select(id,true);loadWatch(id);refreshBook(true)}
 function metrics(pairs){return pairs.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')}
@@ -106,6 +127,7 @@ $('ranges').onclick=e=>{if(e.target.value){span=+e.target.value;plot()}}
 $('mode').onchange=$('ma').onchange=plot
 function plot(){
  if(!rows.length||!$('plot').clientWidth)return
+ if(rows.fallback){html('ranges','');html('legend','歷史資料暫不可用');html('chart','<p>目前僅有上市股票最近一日收盤，暫不繪製歷史圖表。</p>');$('tip').hidden=true;$('plot').onpointermove=null;$('plot').onpointerleave=null;return}
  html('ranges',Object.entries(ranges).map(([n,l])=>'<button value="'+n+'" class="'+(n==span?'active':'')+'">'+l+'</button>').join(''))
  const a=rows.slice(-span),n=a.length,w=$('plot').clientWidth,h=$('plot').clientHeight,fs=Math.round(fontSize()*.91),b=h-5*fs,right=w-4.85*fs
  const ma=$('ma').checked,candle=$('mode').selectedIndex,teal='var(--teal)'
@@ -250,14 +272,14 @@ function expand(open){
 $('abacus').onclick=()=>expand($('analysis').hidden)
 function navigate(){
  const hash=location.hash.slice(1),deep=['history','test'].includes(hash)
- const page=hash==='journal'?'basket':deep||hash==='market'?'clinic':['basket','clinic'].includes(hash)?hash:'today'
+ const page=['journal','watchlist'].includes(hash)?'basket':['test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
  document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==page)
  document.querySelectorAll('nav a').forEach(el=>el.setAttribute('aria-current',el.hash==='#'+page?'page':'false'))
- if(deep)expand(true)
+ if(hash==='history')expand(true)
  if(page==='clinic'&&rows.length){plot();historyMatch()}
  if(page==='today')indexChart()
  if(page!=='basket'&&editing)$('edit').click()
- requestAnimationFrame(()=>{if(deep||hash==='journal')$(hash).scrollIntoView();else window.scrollTo(0,0)})
+ requestAnimationFrame(()=>{if(deep||hash==='journal'||hash==='watchlist')$(hash).scrollIntoView();else window.scrollTo(0,0)})
 }
 window.addEventListener('hashchange',navigate)
 document.addEventListener('click',e=>{
@@ -297,21 +319,26 @@ async function loadMarket(force=false){
  if(request!==marketSeq)return
  market=a
  const d=a.at(-1),[diff,r]=change(d)
- weather=describe(a)
+ weather=describe(a);if(a.fallback&&!d.ma[2])weather='本月未滿 20 日，暫無月線燈號。'
  $('asof').textContent=d.date+' 收盤 · 非即時'
- html('lead','<h2>臺灣加權指數</h2><div class="priceRow '+color(diff)+'"><span class="price">'+fmt(d.close)+'</span><strong>'+ (diff>=0?'▲ ':'▼ ')+signed(diff)+'（'+pct(r)+'）</strong></div><p>阿公看天氣　'+weather+'</p>')
+ html('lead','<h2>臺灣加權指數</h2><div class="priceRow '+color(diff)+'"><span class="price">'+fmt(d.close)+'</span><strong>'+ (a.length===1?'前收暫缺':(diff>0?'▲ ':diff<0?'▼ ':'')+signed(diff)+'（'+pct(r)+'）')+'</strong></div><p>阿公看天氣　'+weather+'</p>')
  const amount=d.Trading_money/1e8,avg=mean(a.slice(-20).map(x=>x.Trading_money/1e8))
  $('climate').textContent='近 60 個交易日 · 成交金額 '+fmt(amount)+' 億元，較 20 日平均'+(amount>=avg?'增加 ':'減少 ')+Math.abs((amount/avg-1)*100).toFixed(1)+'%。'
+ if(a.fallback){
+  $('asof').textContent=d.date+' 收盤 · 證交所備援'
+  $('climate').textContent='本月已公布 '+a.length+' 個交易日，成交金額暫缺。'
+ }
  indexChart()
  html('major','<p>正在查詢…</p>')
  const list=await fetchData('data?dataset=TaiwanStockTotalInstitutionalInvestors&start_date='+d.date).catch(()=>[])
  if(request===marketSeq){flows(list,d.date,'major',1e8);macroDate='';marketLight(d,list);renderBook()}
  }catch{if(request===marketSeq)$('asof').textContent='大盤更新失敗，請稍後重試。'+(market.length?'保留 '+market.at(-1).date+' 資料。':'')}
 }
-$('reload').onclick=()=>{loadMarket(true);dailyScreen();refreshBook(true)}
+$('reload').onclick=()=>{batchPromise=dailyScreen();loadMarket(true);refreshBook(true)}
 function indexChart(){
  const w=$('indexChart').clientWidth
  if(!market.length||!w)return
+ if(market.length<2){$('indexChart').textContent='本月資料尚不足。';return}
  const days=market.slice(-60),p=days.map(x=>x.close),lo=Math.min(...p),hi=Math.max(...p),fs=fontSize()*.9
  const X=i=>6+(w-12)*i/(p.length-1),Y=v=>196-(v-lo)/(hi-lo||1)*144
  let body=''
@@ -330,7 +357,7 @@ async function diagnosis(){
  const get=(ds,start)=>fetchData('data?dataset='+ds+'&data_id='+k+'&start_date='+start).catch(()=>[])
  const [list,revs]=await Promise.all([get('TaiwanStockInstitutionalInvestorsBuySell','2020-11-01'),get('TaiwanStockMonthRevenue',since(150))])
  if(data!==rows)return
- study(data,k,list);checkStock(data,k,list,revs)
+ if(!data.fallback)study(data,k,list);checkStock(data,k,list,revs)
  const net=flows(list,d.date,'funds',1),rev=revs.filter(t=>t.create_time<=d.date).at(-1)
  cards[2][1]=net==null?'暫無資料':(net>0?'買超 ':net<0?'賣超 ':'持平 ')+fmt(Math.abs(net))+' 股'
  cards[3]=rev&&Number.isFinite(rev.revenue)?[Number(rev.revenue_year)+' 年 '+Number(rev.revenue_month)+' 月營收',fmt(rev.revenue/1e8)+' 億元']:['月營收','暫無資料']
@@ -350,7 +377,7 @@ portrait.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(document.que
 async function postcard(page,share){
  const stock=page==='clinic',a=stock?rows:market,msg=$(page+'Note')
  msg.textContent=''
- if(!a.length){msg.textContent='尚無收盤資料。';return}
+ if(!a.length||a.length<2){msg.textContent='目前缺少可繪圖的歷史資料。';return}
  const d=a.at(-1),[changeValue,r]=change(d),name=stock?(names[id]||'台股')+' '+id:'臺灣加權指數'
  const title='股董 ｜ '+(stock?'阿公診斷書':'榕樹下氣象台')
  const canvas=document.createElement('canvas')
@@ -433,6 +460,14 @@ async function study(data,k,flow){
 
 function backtest(){
  if(!rows.length)return
+ if(rows.fallback){
+  const item=latestScreen?.items.find(r=>r.id===id&&r.rule===ruleIndex())
+  const r=$('horizon').value==='5'?item?.five:item?.trio
+  $('stopText').textContent=fmt(stopRate()*100)+'%'
+  $('guide').textContent='證交所備援模式，僅顯示已排程的回測。'
+  html('report',!r||r.error||stopRate()!==.05?'<p>即時查詢額度不足，備援僅提供研究樣本固定 5% 停損的批次結果。</p>':'<p>'+r.start+' 至 '+r.end+' · 批次模擬，固定停損 5%</p><div class="metrics">'+metrics([['淨報酬',pct(r.ret)],['同期 0050',pct(r.bench)],['勝率',winRate(r)],['最大回撤',percent(r.dd)],['每筆期望值',percent(r.expect)],['平倉筆數',r.count]])+'</div>')
+  return
+ }
  if(quant?.data!==rows){
   $('report').textContent='正在核對公司行動及 0050 基準…'
   $('guide').textContent='正在核對策略資料…'
@@ -466,26 +501,28 @@ async function checkStock(data,k,flows,revs){
  const d=data.at(-1)
  const [margin,pe]=await Promise.all([fetchSet('TaiwanStockMarginPurchaseShortSale',k,since(90)),fetchSet('TaiwanStockPER',k,since(420))])
  if(data!==rows)return
- const {delta,net,growth,hot,low,volume}=Model.radar(data,margin,flows,revs)
+ const {delta,net,growth,hot,low,volume,short,shortDelta}=(data.fallback&&latestScreen?.date===d.date&&latestScreen.radar.find(t=>t.id===k))||Model.radar(data,margin,flows,revs)
  const values=pe?.filter(t=>t.date<=d.date&&t.PER>0)||[],now=values.find(t=>t.date===d.date)
  const p=now&&values.length>=120?values.filter(t=>t.PER<now.PER).length/values.length:null
  const gap=d.ma[2]?d.close/d.ma[2]-1:null
  const grade=[gap,growth,net,p].every(Number.isFinite)?['C','C','B','A','S'][Number(gap>=0)+Number(growth>=0)+Number(net>0)+Number(p<.8)]:'資料不足'
  const valuation=p===null?'無足夠本益比資料':(p<.2?'相對便宜':p>=.8?'相對偏貴':'中間區間')+' · 第 '+Math.floor(100*p)+' 百分位'
  const warning=hot?'融資激增、股價在高檔且爆量，留意追價風險。':low?'融資降溫、營收月減未逾 5%，法人買超，可列入研究。':delta==null?'缺少融資資料，無法判讀。':gap>=.1||p>=.8?'價格或估值偏高，先留意追價風險。':net===null||growth===null?'營收或法人資料不足，僅供部分判讀。':'未觸發融資異常組合。'
- html('radar','<div class="row"><h2>個股體檢　'+grade+'</h2><b>'+valuation+'</b></div><p>'+warning+'</p><div class="metrics forPro">'+metrics([['融資餘額日變化',percent(delta)],['相對前 20 日均量',Number.isFinite(volume)?fmt(volume)+' 倍':'—'],['已公告月營收月增率',percent(growth)],['法人合計買賣超',net==null?'—':fmt(net)+' 股'],['20 日乖離率',percent(gap)],['本益比',now?fmt(now.PER)+' 倍':'—']])+'</div><details><summary>評分與散戶反指標雷達</summary><p>收盤不低於 20 日均價、月營收未減、法人買超、近 420 天正本益比分位低於 80%，各得一分。4 分 S、3 分 A、2 分 B、其餘 C。分位低於 20% 視為相對便宜。此為簡化觀察分數，未經獲利驗證。</p><p>過熱門檻為融資餘額日增至少 5%、距 20 日最高收盤不到 3%、量達前 20 日均量 1.5 倍。降溫條件為融資日減至少 5%、月營收變動不低於 −5%、法人合計買超。融資減少無法證明斷頭，單月營收也無法完整反映體質。</p></details>')
+ html('radar','<div class="row"><h2>個股體檢　'+grade+'</h2><b>'+valuation+'</b></div>'+gradeCards(gap,growth,net,p)+'<p>'+warning+'</p><div class="metrics forPro">'+metrics([['融資餘額日變化',percent(delta)],['融券餘額',short==null?'—':fmt(short)+' 張'],['融券日變動',percent(shortDelta)],['相對前 20 日均量',Number.isFinite(volume)?fmt(volume)+' 倍':'—'],['已公告月營收月增率',percent(growth)],['法人合計買賣超',net==null?'—':fmt(net)+' 股'],['20 日乖離率',percent(gap)],['本益比',now?fmt(now.PER)+' 倍':'—']])+'</div><details><summary>評分與散戶反指標雷達</summary><p>收盤不低於 20 日均價、月營收未減、法人買超、近 420 天正本益比分位低於 80%，各得一分。4 分 S、3 分 A、2 分 B、其餘 C。分位低於 20% 視為相對便宜。此為簡化觀察分數，未經獲利驗證。</p><p>過熱門檻為融資餘額日增至少 5%、距 20 日最高收盤不到 3%、量達前 20 日均量 1.5 倍。降溫條件為融資日減至少 5%、月營收變動不低於 −5%、法人合計買超。融資減少無法證明斷頭，單月營收也無法完整反映體質。</p></details>')
 }
 async function macro(){
  const d=market.at(-1),date=d.date
  if(date===macroDate)return
  macroDate=date
  const get=(name,k='')=>fetchSet(name,k,since(70))
- const [margin,fx,mtx,oi]=await Promise.all([get('TaiwanStockTotalMarginPurchaseShortSale'),get('TaiwanExchangeRate','USD'),get('TaiwanFuturesInstitutionalInvestors','MTX'),get('TaiwanFuturesDaily','MTX')])
+ const [margin,fx,mtx,oi,tx]=await Promise.all([get('TaiwanStockTotalMarginPurchaseShortSale'),get('TaiwanExchangeRate','USD'),get('TaiwanFuturesInstitutionalInvestors','MTX'),get('TaiwanFuturesDaily','MTX'),get('TaiwanFuturesInstitutionalInvestors','TX')])
  if(date!==macroDate)return
  const m=margin?.find(t=>t.date===date&&t.name==='MarginPurchaseMoney')
  const retail=mtx?.filter(t=>t.date===date)||[]
  const total=oi?.filter(t=>t.date===date&&t.trading_session==='position'&&!t.contract_date.includes('/')).reduce((a,b)=>a+b.open_interest,0)
  const ratio=retail.length===3&&total?retail.reduce((v,t)=>v+t.short_open_interest_balance_volume-t.long_open_interest_balance_volume,0)/total:null
+ const foreign=tx?.find(x=>x.date===date&&x.institutional_investors==='外資')
+ const position=foreign?foreign.long_open_interest_balance_volume-foreign.short_open_interest_balance_volume:null
  const matched=market.flatMap(x=>{
   const rate=fx?.find(t=>t.date===x.date&&t.spot_buy>0&&t.spot_sell>0)
   return rate?[{date:x.date,index:x.close,usd:(rate.spot_buy+rate.spot_sell)/2}]:[]
@@ -496,7 +533,7 @@ async function macro(){
   const range=Math.max(.1,...paths.flat().map(Math.abs))
   chart='<p><strong style="color:var(--teal)">━━ 加權指數</strong>　<strong style="color:var(--purple)">┄┄ 美元兌台幣</strong></p>'+svg(560,170,'<path stroke="var(--edge)" d="M0 85H560"/>'+paths.map((p,j)=>line(p,i=>4+552*i/(p.length-1),v=>85-v/range*78,j?'var(--purple)':'var(--teal)',3).replace('<path',j?'<path stroke-dasharray="7 4"':'<path')).join(''))+'<small>'+matched[0].date+' 至 '+matched.at(-1).date+' 共同交易日累計變動　指數 '+pct(paths[0].at(-1)/100)+' ／ 匯率 '+pct(paths[1].at(-1)/100)+'</small>'
  }
- html('macro','<h2>市場資金雷達</h2><div class="metrics">'+metrics([['20 日乖離率',d.ma[2]?pct(d.close/d.ma[2]-1):'—'],['融資餘額',m?fmt(m.TodayBalance/1e8)+' 億元':'—'],['小台非三大法人淨部位占比（估）',percent(ratio)],['美元即期買賣中價',matched.length?fmt(matched.at(-1).usd)+' 元 · '+matched.at(-1).date:'—']])+'</div>'+chart+'<details><summary>數據口徑與限制</summary><p>小台估值為三大法人未平倉空單減多單，除以小台日盤未平倉總口數。其他交易人也包含非散戶。融資餘額僅呈現借款規模，無法據此判斷融資維持率。免費來源缺少完整分點、大戶與實際法人持倉成本。</p></details>')
+ html('macro','<h2>市場資金雷達</h2>'+moneyTemp(ratio,m,d.ma[2]?d.close/d.ma[2]-1:null)+'<div class="metrics">'+metrics([['20 日乖離率',d.ma[2]?pct(d.close/d.ma[2]-1):'—'],['外資臺指期淨未平倉',position==null?'—':fmt(position)+' 口'],['外資現貨買賣超',$('major').querySelector('.flow span')?.textContent||'—'],['融資餘額',m?fmt(m.TodayBalance/1e8)+' 億元':'—'],['小台非三大法人淨部位占比（估）',percent(ratio)],['美元即期買賣中價',matched.length?fmt(matched.at(-1).usd)+' 元 · '+matched.at(-1).date:'—']])+'</div>'+chart+'<details><summary>數據口徑與限制</summary><p>小台估值為三大法人未平倉空單減多單，除以小台日盤未平倉總口數。其他交易人也包含非散戶。融資餘額僅呈現借款規模，無法據此判斷融資維持率。免費來源缺少完整分點、大戶與實際法人持倉成本。</p></details>')
 }
 function marketLight(d,list){
  const f=list.find(t=>t.date===d.date&&t.name==='Foreign_Investor')
@@ -510,28 +547,14 @@ function screenRow(item){
  const x=item.five
  return '<div class="screenRow"><button data-id="'+item.id+'" data-rule="'+item.rule+'">'+item.id+' '+(names[item.id]||'')+' · '+Model.rules[item.rule]+'</button><span>'+(item.why|| (item.eligible?'模擬進場條件成立':'等待新訊號'))+'</span><small>'+[item.trio,x].map((r,i)=>(i?'5':'3')+' 年 '+(r.error||('淨報酬 '+percent(r.ret)+' ／ 0050 '+percent(r.bench)+' ／ 勝率 '+winRate(r)+' ／ '+r.count+' 筆'))).join('<br>')+'</small></div>'
 }
-function renderScreen(){
- if(!latestScreen)return
- const {date,items,radar}=latestScreen,ok=market.at(-1)?.date===date
- const passed=ok?items.filter(t=>t.eligible):[]
- html('screen','<h2>每日策略觀察清單</h2><small>'+date+' · 4 檔示範股 × 4 個策略 · 固定停損 5%</small>'+
- (passed.length?passed.map(screenRow).join(''):'<p>'+(ok?'今日沒有同時通過門檻且出現新進場訊號的組合。':'批次資料與大盤日期未對齊，暫停列出訊號。')+'</p>')+
- '<details><summary>檢視 16 組回測及篩選原因</summary><p>近 3 年及 5 年均須有至少 10 筆平倉、平均交易淨報酬為正、淨報酬為正且高於同期 0050，並同時出現次日進場訊號。兩段期間互相重疊，無法驗證未來獲利。點選可檢查該策略。</p>'+items.map(screenRow).join('')+'</details>')
- if(ok&&Array.isArray(radar)){
-  const rows=radar.filter(r=>valid(r.id)).map(r=>{
-   const note=r.hot?'高檔爆量、融資升溫':r.low?'融資降溫、法人買超':[r.delta,r.net,r.volume,r.growth].some(x=>x==null)?'部分資料不足':'未觸發'
-   return '<div class="screenRow"><button data-id="'+r.id+'">'+r.id+' '+(names[r.id]||'')+'</button><span>'+note+'</span><small>融資日變動 '+percent(r.delta)+' · 成交量 '+(r.volume==null?'—':fmt(r.volume)+' 倍')+' · 營收月增 '+percent(r.growth)+'</small></div>'
-  })
-  html('screen',$('screen').innerHTML+'<details><summary>散戶反指標雷達 · 4 檔檢核</summary><p>這是獨立的風險觀察，不代表符合進場條件。點選個股查看計算方式。</p>'+rows.join('')+'</details>')
- }
-}
 async function dailyScreen(){
  for(const url of ['https://raw.githubusercontent.com/ChenYi-Yuan/tw-stock-lab/main/daily.json','daily.json']){
   try{
    const j=await (await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)})).json()
-   if(!/^\d{4}-\d\d-\d\d$/.test(j.date)||j.items.length!==16||!j.items.every(x=>valid(x.id)&&Number.isInteger(x.rule)))continue
-   if(!j.radar)continue
+   if(!/^\d{4}-\d\d-\d\d$/.test(j.date)||!j.items.length||j.items.length!==j.radar?.length*4||!j.items.every(x=>valid(x.id)&&Number.isInteger(x.rule)))continue
+   if(!j.radar||!j.twse?.quotes)continue
    latestScreen=JSON.parse(JSON.stringify(j),(k,v)=>typeof v==='string'?clean(v):v)
+   for(const [code,q] of Object.entries(latestScreen.twse.quotes))if(valid(code)&&!names[code])names[code]=clean(q[0])
    renderScreen();return
   }catch{}
  }
@@ -541,34 +564,39 @@ let book=[]
 try{book=JSON.parse(localStorage.gudongBook||'[]').filter(p=>valid(p.id)&&p.open>0&&p.stop>0&&p.qty>0)}catch{}
 const bookDay=()=>todayKey()
 function saveBook(next){
- try{localStorage.gudongBook=JSON.stringify(next);book=next;renderBook();return true}
+ try{localStorage.gudongBook=JSON.stringify(next)}
  catch{$('journalMsg').textContent='無法儲存，請確認瀏覽器允許本站使用本機儲存空間。';return false}
+ book=next;renderBook(true);return true
 }
-function renderBook(){
+function renderBook(force=false){
  if(!$('holdings'))return
  const alerts=[]
+ drawPortfolio()
  const cards=book.map((p,i)=>{
   const d=cache.get(p.id)?.at(-1)
   const ready=d&&d.date>=p.date
   const active=!p.exit,breach=active&&ready&&d.close<=p.stop
-  const end=p.exit||(ready?d.close:null)
+  const end=p.exit||(ready?d.close:null),targetHit=active&&ready&&p.target&&d.close>=p.target
   const text=p.id+' '+(names[p.id]||'')
   if(breach)alerts.push(text+'　'+d.date+' 收盤 '+fmt(d.close)+' ≤ 停損 '+fmt(p.stop))
-  return '<article class="holding '+(breach?'hit':'')+'"><button data-id="'+p.id+'">'+text+'</button>　'+(active?breach?'已觸及停損':!ready?'等待報價':d.date<market.at(-1)?.date?'報價落後大盤':'追蹤中':'已平倉')+
-  '<p>'+clean(p.date)+'　買進 '+fmt(p.open)+' 元 × '+fmt(p.qty)+' 股　停損 '+fmt(p.stop)+' 元</p><p>理由　'+clean(p.reason)+'</p><p>'+
+  return '<article class="holding '+(breach?'hit':'')+'"><button data-id="'+p.id+'">'+text+'</button>　'+(active?breach?'已觸及停損':targetHit?'已達停利價':!ready?'等待報價':d.date<market.at(-1)?.date?'報價落後大盤':'追蹤中':'已平倉')+
+  '<p>'+clean(p.date)+'　買進 '+fmt(p.open)+' 元 × '+fmt(p.qty)+' 股　停損 '+fmt(p.stop)+' 元'+(p.target?'　停利 '+fmt(p.target)+' 元':'')+'</p><small>進場成本占本金 '+(principal()>0?pct(p.open*p.qty*1.001425/principal()):'—')+'</small><p>買進理由　'+clean(p.reason)+(p.exit?'<br>出場理由　'+clean(p.exitReason||'舊紀錄未填'):'')+'</p><p>'+
   (end?(p.exit?clean(p.exitDay)+' 賣出 ':d.date+' 收盤 ')+fmt(end)+' 元 · 估計淨損益 '+dollars(p.qty*p.open*(1+.001425)*Model.net(p.open,end,p.id)):'尚無買進日以後的收盤資料')+'</p>'+
-  (active?'<details><summary>記錄賣出</summary><form class="closeTrade row" data-index="'+i+'"><label>日期<input type="date" name="when" required min="'+clean(p.date)+'" max="'+bookDay()+'" value="'+bookDay()+'"></label><label>賣價<input type="number" name="sale" min=".01" step=".01" required></label><button>全數平倉</button></form></details>':'')+
+  (active?'<details><summary>記錄賣出</summary><form class="closeTrade row" data-index="'+i+'"><label>日期<input type="date" name="when" required min="'+clean(p.date)+'" max="'+bookDay()+'" value="'+bookDay()+'"></label><label>賣價<input type="number" name="sale" min=".01" step=".01" required></label><label>出場理由<input name="exitReason" maxlength="180" required></label><button>全數平倉</button></form></details>':'')+
   '<button data-remove="'+i+'">刪除紀錄</button></article>'
  }).join('')
- html('holdings',cards||'<p>尚未建立模擬持倉。</p>')
+ if(force||!$('holdings').querySelector('details[open]'))html('holdings',cards||'<p>尚未建立模擬持倉。</p>')
  document.body.classList.toggle('alarm',!!alerts.length&&!expert)
  html('alarm',alerts.length?'<a href="#journal">停損警報 · '+alerts.length+' 筆待檢查<br>'+alerts.join('<br>')+'<br>請核對最新報價與交易計畫，網站不會自行賣出。</a>':'')
 }
 async function refreshBook(force=false){
- await Promise.all([...new Set(book.filter(x=>!x.exit).map(x=>x.id))].map(k=>daily(k,force).catch(()=>null)))
+ await Promise.all([...new Set(book.map(x=>x.id))].map(k=>daily(k,force).catch(()=>null)))
  renderBook()
 }
 function initLab(){
+ $('holdings').addEventListener('toggle',e=>{
+  if(!e.target.open&&e.target.isConnected)renderBook()
+ },true)
  $('simple').onclick=()=>changeView(false)
  $('expert').onclick=()=>changeView(true)
  $('strategy').onchange=backtest
@@ -578,14 +606,15 @@ function initLab(){
  $('tradeDay').max=$('tradeDay').value=bookDay()
  $('journalForm').onsubmit=async e=>{
   e.preventDefault()
-  const form=e.currentTarget,fd=new FormData(form),k=fd.get('code').trim().toUpperCase(),p={id:k,date:fd.get('day'),open:+fd.get('price'),qty:+fd.get('qty'),stop:+fd.get('stop'),reason:fd.get('reason').trim()}
+  const form=e.currentTarget,fd=new FormData(form),k=fd.get('code').trim().toUpperCase(),p={id:k,date:fd.get('day'),open:+fd.get('price'),qty:+fd.get('qty'),stop:+fd.get('stop'),target:+fd.get('target'),reason:fd.get('reason').trim()}
   const msg=$('journalMsg')
+  if(p.target&&p.target<=p.open){msg.textContent='停利價應高於買進價。';return}
   if(!valid(k)||!p.reason||p.stop>=p.open){msg.textContent='請確認代號、買進理由，且停損價需低於買價。';return}
   $('saveTrade').disabled=true
   try{
    const bars=await daily(k)
    if(!bars.some(t=>t.date===p.date)){msg.textContent='買進日缺少交易資料，請選擇已公布收盤價的交易日。';return}
-   if(saveBook([p,...book])){form.reset();$('tradeDay').value=bookDay();msg.textContent='已儲存至本機。'}
+   if(saveBook([p,...book])){form.reset();$('tradeDay').value=bookDay();plan();msg.textContent='已儲存至本機。'}
   }catch{msg.textContent='無法確認股票代號，請稍後重試。'}
   finally{$('saveTrade').disabled=false}
  }
@@ -596,24 +625,27 @@ function initLab(){
   e.preventDefault()
   const form=e.target,fd=new FormData(form),p=book[+form.dataset.index]
   if(!p||p.exit)return
+  if(!fd.get('exitReason').trim())return alert('請填寫出場理由。')
   const data=await daily(p.id).catch(()=>[])
   if(!data.some(t=>t.date===fd.get('when')))return alert('請選擇已有收盤資料的交易日。')
-  saveBook(book.map(t=>t===p?{...t,exit:+fd.get('sale'),exitDay:fd.get('when')}:t))
+  saveBook(book.map(t=>t===p?{...t,exit:+fd.get('sale'),exitDay:fd.get('when'),exitReason:fd.get('exitReason').trim()}:t))
  }
  $('checkBook').onclick=()=>refreshBook(true)
  $('logHere').onclick=()=>{
   const d=rows.at(-1)
   if(!d)return
   $('tradeCode').value=id;$('tradeDay').value=d.date;$('tradePrice').value=d.close
-  $('tradeStop').value='';$('reason').value=''
+  $('tradeStop').value='';$('reason').value='';$('target').value='';plan()
   location.hash='journal'
  }
  let pro=false
  try{pro=localStorage.gudongView==='pro'}catch{}
  changeView(pro)
- refreshBook();dailyScreen()
+ batchPromise=dailyScreen();refreshBook()
 }
 
+initFour()
+$('recheck').onclick=()=>{$('reload').click()}
 initLab()
 navigate()
 loadMarket()
