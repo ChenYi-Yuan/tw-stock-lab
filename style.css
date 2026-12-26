@@ -382,3 +382,21 @@ td:last-child{text-align:left}
  #views button{transition:color 140ms ease}
  body,header,nav{transition:background-color .24s ease}
 }
+
+.project{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;border-block:1px solid var(--edge);padding:.6rem 0;margin-bottom:.85rem;line-height:1.6}
+.project a,#lab a,#history>a{font-weight:bold;color:var(--teal);padding:.45rem 0;display:inline-block}
+#lab h3{margin:1.15rem 0 .35rem;color:var(--teal)}
+#lab .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))}
+#lab .matrix{margin:.7rem 0}
+#lab .matrix td:first-child,#lab .matrix th:first-child{text-align:left}
+#lab .matrix tr:first-child td{background:var(--soft);font-weight:bold}
+#lab select{max-width:100%}
+#lab details{min-width:0}
+#lab:not(:target),#picks:has(#lab:target) #labJump{display:none}
+#lab .matrix td:last-child{text-align:right}
+#lab .matrix td:first-child{position:sticky;left:0;background:var(--control)}
+#lab .matrix th:first-child{left:0;z-index:2}
+@media(max-width:600px){
+ #lab .matrix td:first-child,#lab .matrix th:first-child{white-space:normal;min-width:4.3rem;max-width:6rem;overflow-wrap:anywhere}
+ #lab .matrix:before{content:"左右滑動查看全部欄位";display:block;position:sticky;left:0;padding:.4rem;color:var(--muted)}
+}

@@ -49,11 +49,11 @@ const Model=(()=>{
   })
   return data
  }
- function simulate(id,series,base,rule,years,stop){
+ function simulate(id,series,base,rule,years,stop,startIndex){
   const last=series.at(-1),end=last?.date
   if(!end||!base?.length)return {error:'資料尚未齊備'}
   const from=(Number(end.slice(0,4))-years)+end.slice(4)
-  const idx=series.findIndex(d=>d.date>=from)
+  const idx=startIndex??series.findIndex(d=>d.date>=from)
   if(idx<20||base[0].date>from)return {error:'未滿 '+years+' 年或暖身期不足'}
   const sample=series.slice(idx),start=sample[0].date
   const a=base.find(t=>t.date===start),b=base.find(t=>t.date===end)

@@ -84,7 +84,7 @@ async function select(k,force=false){
  try{
  const data=await daily(k,force)
  if(s!==seq)return
- id=k;rows=data;$('tested').textContent=k+' '+(names[k]||'')+' 回測'
+ id=k;rows=data;$('labCode').replaceChildren(new Option(k,k));$('tested').textContent=k+' '+(names[k]||'')+' 回測'
  $('status').textContent='日線截至 '+rows.at(-1).date+(data.fallback?'（證交所備援，僅單日）':'（非即時）')
  quote();plot();historyMatch();backtest();renderWatch();diagnosis();renderBook()
  }catch(e){if(s===seq)$('tested').textContent=k+' 讀取失敗，以下保留 '+id+' 的結果';if(s===seq)$('status').textContent=k+' 查詢失敗，請確認代號或稍後重試。'+(rows.length?'保留原資料。':'')}
@@ -271,8 +271,8 @@ function expand(open){
 }
 $('abacus').onclick=()=>expand($('analysis').hidden)
 function navigate(){
- const hash=location.hash.slice(1),deep=['history','test'].includes(hash)
- const page=['basket','journal','watchlist'].includes(hash)?'basket':['test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
+ const hash=location.hash.slice(1),deep=['history','test','lab'].includes(hash)
+ const page=['basket','journal','watchlist'].includes(hash)?'basket':['lab','test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
  document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==page)
  document.querySelectorAll('nav a').forEach(el=>el.setAttribute('aria-current',el.hash==='#'+page?'page':'false'))
  if(hash==='history')expand(true)
@@ -501,11 +501,12 @@ async function study(data,k,flow){
   quant={data,series,base}
   backtest();plot()
  }catch{
-  if(data===rows){$('report').textContent='還原股價或 0050 資料不足，暫停回測。請更新日線重試。';$('guide').textContent='策略資料尚未齊備。'}
+  if(data===rows){renderLab();$('report').textContent='還原股價或 0050 資料不足，暫停回測。請更新日線重試。';$('guide').textContent='策略資料尚未齊備。'}
  }
 }
 
 function backtest(){
+ renderLab()
  if(!rows.length)return
  if(rows.fallback){
   const item=latestScreen?.items.find(r=>r.id===id&&r.rule===ruleIndex())
@@ -610,10 +611,10 @@ async function dailyScreen(){
    if(!j.radar||!j.twse?.quotes)continue
    latestScreen=JSON.parse(JSON.stringify(j),(k,v)=>typeof v==='string'?clean(v):v)
    for(const [code,q] of Object.entries(latestScreen.twse.quotes))if(valid(code)&&!names[code])names[code]=clean(q[0])
-   renderScreen();return
+   renderScreen();renderLab();return
   }catch{}
  }
- $('screen').textContent='暫時無法載入每日篩選。'
+ renderLab();$('screen').textContent='暫時無法載入每日篩選。'
 }
 let book=[]
 try{book=JSON.parse(localStorage.gudongBook||'[]').filter(p=>valid(p.id)&&p.open>0&&p.stop>0&&p.qty>0)}catch{}
@@ -652,6 +653,47 @@ async function refreshBook(force=false){
  await Promise.all([...new Set(book.map(x=>x.id))].map(k=>daily(k,force).catch(()=>null)))
  renderBook()
 }
+let labCache
+function renderLab(){
+ const pool=latestScreen?.lab||{}
+ const codes=[...new Set([id,...Object.keys(pool)])].filter(valid)
+ const picker=$('labCode')
+ const keep=picker.value||id
+ picker.replaceChildren(...codes.map(k=>new Option(k+' '+(names[k]||''),k)))
+ picker.value=codes.includes(keep)?keep:id
+ const k=picker.value,live=k===id&&quant?.data===rows&&rows.length>=1220
+ let r=pool[k]
+ if(live){
+  if(labCache?.q!==quant||labCache.stop!==stopRate()){
+   labCache={q:quant,stop:stopRate(),r:Lab.run(id,quant.series,quant.base,stopRate())}
+  }
+  r=labCache.r
+ }
+ if(!r||r.error)return $('labResult').textContent=r?.error||'尚無完整研究資料。可改選台積電等排程樣本。'
+ const table=(heads,body)=>'<div class="matrix" tabindex="0" aria-label="'+heads[0]+'比較表，可水平捲動"><table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+ const diff=x=>(x>0?'+':'')+(100*x).toFixed(2)+' 個百分點'
+ const h=r.horizons[2]
+ const base=r.fixed[0],combo=r.fixed[4]
+ const outcome=r.horizons.map(t=>[t.h+' 日',t.n+' 段',t.n?fmt(t.up*100)+'%':'—',percent(t.avg),percent(t.normal),percent(t.worst)])
+ const choice=t=>Lab.names[t.choice]||'保留現金'
+ const fixed=Lab.names.map((name,i)=>[name,...r.rounds.map(t=>percent(t.test[i].ret)),percent(r.fixed[i])])
+ const rowsByRound=r.rounds.map((t,i)=>'<details><summary>第 '+(i+1)+' 輪 · '+choice(t)+'　'+pct(t.ret)+'</summary><p>選策略　'+t.from+' 至 '+t.until+'<br>驗證期　'+t.start+' 至 '+t.end+'</p>'+table(['候選策略','訓練淨報酬','訓練平倉','驗證淨報酬','驗證回撤','驗證勝率','驗證每筆平均','驗證平倉'],Lab.names.map((name,j)=>{
+  const a=t.train[j],b=t.test[j]
+  return [name,a.error||percent(a.ret),a.count??'—',b.error||percent(b.ret),percent(b.dd),winRate(b),percent(b.expect),b.count??'—']
+ }))+'</details>').join('')
+ const summary=(name,key)=>[name,...r.rounds.map(t=>pct(t[key])),pct(r[key])]
+ html('labResult','<small>'+r.date+' 收盤 · '+(live?'依個股回測設定':'排程樣本，固定參數')+' · 停損 '+fmt(r.stop*100)+'%</small>'+
+ '<h3>過去出現類似走勢後，股價怎麼走？</h3><p>'+(h.n?'找到 '+h.n+' 段相似走勢，其後 20 日平均漲跌 '+pct(h.avg)+'，同期所有可比區間平均 '+pct(h.normal)+'。':'沒有符合條件的 20 日案例。')+(h.n<5?' 樣本不足 5 段，無法通過型態篩選。':'')+'</p>'+
+ table(['後續期間','樣本','上漲占比','平均漲跌','一般平均','最差表現'],outcome)+
+ '<small>以還原價比對全部年份，與個股頁的原始價格前三名分開計算。各期間分別去除重疊案例，歷史占比不代表預測機率。</small>'+
+ '<h3>先選策略，再看接下來的表現</h3><p>'+r.rounds[0].start+' 至 '+r.date+' · 三輪驗證，共 720 個交易日</p>'+
+ '<div class="metrics">'+metrics([['動態選擇淨報酬',pct(r.ret)],['同期 0050',pct(r.bench)],['相差',diff(r.ret-r.bench)]])+'</div>'+
+ '<p>同樣用均線交易，加上相似型態篩選後，三輪累計淨報酬由 '+pct(base)+' 變為 '+pct(combo)+'（'+diff(combo-base)+'）。</p>'+
+ table(['策略','第一輪','第二輪','第三輪','累計淨報酬'],[summary('動態選擇','ret'),summary('0050','bench'),...fixed])+
+ '<h3>每輪怎麼選？</h3>'+rowsByRound+'<p>這是歷史模擬。反覆調整參數查看同一段結果，會降低驗證的可信度。</p>')
+}
+$('labCode').onchange=renderLab
+
 function initLab(){
  $('holdings').addEventListener('toggle',e=>{
   if(!e.target.open&&e.target.isConnected)renderBook()

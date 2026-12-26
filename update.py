@@ -64,10 +64,11 @@ def main():
     js="""
 const m=require('./engine.js'),raw=JSON.parse(require('fs').readFileSync(0,'utf8'))
 const series=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,m.prepare(k,...v)]))
-const base=series['0050'],date=base.at(-1).date,items=[]
+const base=series['0050'],date=base.at(-1).date,items=[],lab={},Lab=require('./lab.js')
 for(const [id,data] of Object.entries(series)){
  if(id==='0050')continue
  if(data.at(-1).date!==date||data.at(-1).foreign==null)throw Error('Incomplete close '+id)
+ lab[id]=Lab.run(id,data,base)
  for(let rule=0;rule<m.rules.length;rule++){
   const result=m.evaluate(id,data,base,rule)
   for(const r of [result.trio,result.five])delete r.log
@@ -75,7 +76,7 @@ for(const [id,data] of Object.entries(series)){
  }
 }
 const radar=Object.entries(raw).filter(([k])=>k!=='0050').map(([id,a])=>({id,...m.radar(a[0],a[4],a[3],a[5])}))
-process.stdout.write(JSON.stringify({date,items,radar}))
+process.stdout.write(JSON.stringify({date,items,radar,lab}))
 """
     report=json.loads(subprocess.check_output(['node','-e',js],input=json.dumps(bundle).encode(),cwd=ROOT))
     path=ROOT/'daily.json'
