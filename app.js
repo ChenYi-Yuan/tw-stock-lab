@@ -272,7 +272,7 @@ function expand(open){
 $('abacus').onclick=()=>expand($('analysis').hidden)
 function navigate(){
  const hash=location.hash.slice(1),deep=['history','test'].includes(hash)
- const page=['journal','watchlist'].includes(hash)?'basket':['test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
+ const page=['basket','journal','watchlist'].includes(hash)?'basket':['test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
  document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==page)
  document.querySelectorAll('nav a').forEach(el=>el.setAttribute('aria-current',el.hash==='#'+page?'page':'false'))
  if(hash==='history')expand(true)
@@ -317,7 +317,7 @@ async function loadMarket(force=false){
  try{
  const a=await daily('TAIEX',force)
  if(request!==marketSeq)return
- market=a
+ market=a;marketSummary()
  const d=a.at(-1),[diff,r]=change(d)
  weather=describe(a);if(a.fallback&&!d.ma[2])weather='本月未滿 20 日，暫無月線燈號。'
  $('asof').textContent=d.date+' 收盤 · 非即時'
@@ -332,7 +332,7 @@ async function loadMarket(force=false){
  html('major','<p>正在查詢…</p>')
  const list=await fetchData('data?dataset=TaiwanStockTotalInstitutionalInvestors&start_date='+d.date).catch(()=>[])
  if(request===marketSeq){flows(list,d.date,'major',1e8);macroDate='';marketLight(d,list);renderBook()}
- }catch{if(request===marketSeq)$('asof').textContent='大盤更新失敗，請稍後重試。'+(market.length?'保留 '+market.at(-1).date+' 資料。':'')}
+ }catch{if(request===marketSeq&&!market.length){$('tape').textContent='目前沒有大盤資料，請稍後更新。';$('macro').textContent='資金雷達等待行情。'}if(request===marketSeq)$('asof').textContent='大盤更新失敗，請稍後重試。'+(market.length?'保留 '+market.at(-1).date+' 資料。':'')}
 }
 $('reload').onclick=()=>{batchPromise=dailyScreen();loadMarket(true);refreshBook(true)}
 function indexChart(){
@@ -425,18 +425,65 @@ const winRate=r=>r.win==null?'—':(r.win*100).toFixed(1)+'%'
 const ruleIndex=()=>Number($('strategy').value)
 const stopRate=()=>Number($('stopRate').value)/100
 const fetchSet=(name,k,start)=>fetchData('data?dataset='+name+(k?'&data_id='+k:'')+'&start_date='+start).catch(()=>null)
-function changeView(pro){
+let modeAnimation=null
+const viewNames={
+ today:['戰情總覽','大盤資金戰情'],
+ clinic:['個股診斷室','個股技術與籌碼'],
+ picks:['今日選股','量化選股與回測'],
+ basket:['個人持倉守門員','持倉與風控管理']
+}
+function modeTitles(pro){
+ for(const [page,names] of Object.entries(viewNames)){
+  const title=$(page).querySelector('h1')
+  title.textContent=names[+pro]
+  const badge=document.createElement('span')
+  badge.className='viewTag'
+  badge.textContent=pro?'老司機':'少年仔'
+  title.append(badge)
+ }
+}
+function marketSummary(){
+ const a=market,d=a.at(-1)
+ if(!d)return
+ const [diff,rate]=change(d)
+ const hi=Math.max(...a.slice(-20).map(t=>t.max)),lo=Math.min(...a.slice(-20).map(t=>t.min))
+ const mark=a.length>1?'<strong class="'+color(diff)+'">'+signed(diff)+'　'+pct(rate)+'</strong>':''
+ html('tape','<div class="indexPrice"><small>加權指數 · 收盤</small><b>'+fmt(d.close)+'</b>'+mark+'</div><div class="tapeValues">'+metrics([['開盤',fmt(d.open)],['最高',fmt(d.max)],['最低',fmt(d.min)],['近 '+Math.min(20,a.length)+' 日區間',fmt(lo)+' – '+fmt(hi)]])+'</div>')
+}
+function changeView(pro,animate=false){
+ if(animate&&expert===pro)return
  expert=pro
- document.documentElement.classList.toggle('pro',pro)
+ const root=document.documentElement
+ root.classList.toggle('pro',pro)
  $('simple').setAttribute('aria-pressed',String(!pro))
  $('expert').setAttribute('aria-pressed',String(pro))
  try{localStorage.gudongView=pro?'pro':'simple'}catch{}
- expand(pro)
+ modeTitles(pro)
+ if(pro){
+  $('proRadar').append($('radar'))
+  $('research').after($('screen'))
+ }else{
+  $('health').after($('radar'))
+  $('research').before($('screen'))
+ }
  $('mode').selectedIndex=pro?1:0
- if(pro&&market.length)macro()
+ expand(pro)
+ if(pro&&market.length){marketSummary();macro()}
  if(rows.length){plot();backtest()}
  renderBook()
+ if(!animate)return
+ const page=document.querySelector('.page:not([hidden])')
+ $('modeStatus').textContent='已切換至'+(pro?'老司機':'少年仔')+'模式'
+ modeAnimation?.cancel()
+ window.scrollTo({top:0,behavior:'instant'})
+ if(page?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  modeAnimation=page.animate([
+   {opacity:.22,transform:'translateY(12px)'},
+   {opacity:1,transform:'translateY(0)'}
+  ],{duration:310,easing:'cubic-bezier(.2,.72,.22,1)'})
+ }
 }
+
 function daysOf(k,ds){return fetchSet('TaiwanStock'+ds,k,'2020-11-01')}
 async function historyData(k,data,flow){
  const [div,split]=await Promise.all([daysOf(k,'DividendResult'),daysOf(k,'SplitPrice')])
@@ -523,6 +570,14 @@ async function macro(){
  const ratio=retail.length===3&&total?retail.reduce((v,t)=>v+t.short_open_interest_balance_volume-t.long_open_interest_balance_volume,0)/total:null
  const foreign=tx?.find(x=>x.date===date&&x.institutional_investors==='外資')
  const position=foreign?foreign.long_open_interest_balance_volume-foreign.short_open_interest_balance_volume:null
+ if(!m&&!retail.length&&!position&&!fx?.length&&!$('major').querySelector('.flow span')){
+  const changeOver=n=>market.length>n?pct(d.close/market.at(-1-n).close-1):'—'
+  html('macro','<h2>指數動能</h2><div class="metrics">'+metrics([
+   ['5 日漲跌幅',changeOver(5)],['10 日漲跌幅',changeOver(10)],
+   ['5 日均線',fmt(d.ma[0])],['10 日均線',fmt(d.ma[1])]
+  ])+'</div><small>法人、融資及匯率資料暫缺，僅顯示可由指數日線計算的數值。</small>')
+  return
+ }
  const matched=market.flatMap(x=>{
   const rate=fx?.find(t=>t.date===x.date&&t.spot_buy>0&&t.spot_sell>0)
   return rate?[{date:x.date,index:x.close,usd:(rate.spot_buy+rate.spot_sell)/2}]:[]
@@ -586,6 +641,10 @@ function renderBook(force=false){
   '<button data-remove="'+i+'">刪除紀錄</button></article>'
  }).join('')
  if(force||!$('holdings').querySelector('details[open]'))html('holdings',cards||'<p>尚未建立模擬持倉。</p>')
+ const activePositions=book.filter(p=>!p.exit)
+ const cost=activePositions.reduce((v,p)=>v+p.open*p.qty*1.001425,0)
+ const loss=activePositions.reduce((v,p)=>v-p.open*p.qty*1.001425*Model.net(p.open,p.stop,p.id),0)
+ html('positionsTop','<h2>部位風險總覽</h2><div class="metrics">'+metrics([['持倉筆數',activePositions.length],['成本占本金',principal()>0?pct(cost/principal()):'—'],['依停損價估計損失',dollars(loss)],['觸及停損',alerts.length+' 筆']])+'</div><small>以各筆停損價成交並計入估計費用。跳空可能擴大損失。</small>')
  document.body.classList.toggle('alarm',!!alerts.length&&!expert)
  html('alarm',alerts.length?'<a href="#journal">停損警報 · '+alerts.length+' 筆待檢查<br>'+alerts.join('<br>')+'<br>請核對最新報價與交易計畫，網站不會自行賣出。</a>':'')
 }
@@ -597,8 +656,8 @@ function initLab(){
  $('holdings').addEventListener('toggle',e=>{
   if(!e.target.open&&e.target.isConnected)renderBook()
  },true)
- $('simple').onclick=()=>changeView(false)
- $('expert').onclick=()=>changeView(true)
+ $('simple').onclick=()=>changeView(false,true)
+ $('expert').onclick=()=>changeView(true,true)
  $('strategy').onchange=backtest
  $('stopRate').oninput=backtest
  $('horizon').onchange=backtest

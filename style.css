@@ -246,7 +246,7 @@ nav{z-index:2}
 #views{display:flex;gap:.1rem;background:var(--control);border-radius:9px;border:1px solid var(--edge)}
 #views button{border:0;white-space:nowrap}
 #views [aria-pressed=true]{color:var(--contrast);background:var(--teal)}
-html:not(.pro) .forPro{display:none}
+html:not(.pro) .forPro{display:none!important}
 #traffic,#alarm:not(:empty){padding:.65rem .8rem;border-radius:.5rem;margin-bottom:.85rem;background:var(--soft);font-weight:bold}
 #alarm:not(:empty){background:#92261f;color:white;margin-top:.75rem}
 #alarm a{color:white;display:block}
@@ -331,3 +331,54 @@ td:last-child{text-align:left}
 @media(min-width:841px){#mobilebar{display:none}}
 @media(max-width:410px){#mast nav svg{display:none}#mast nav a{font-size:.98rem}#mobilebar .logo svg{display:none}#mobilebar button{padding:.3rem}}
 @media(max-height:520px){#mast .toolbar{display:flex;flex-wrap:nowrap}#mast .logo,#mast #sizes,#mast #tea,#mast nav svg{display:none}#mast #views{flex:0 1 auto}#mast #search{min-width:0;flex:1}#mast nav a{min-height:2rem;padding:.2rem}}
+/* Two views share data, theme and font preferences. */
+#views{position:relative;isolation:isolate;gap:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#views:before{content:"";position:absolute;inset:0 50% 0 0;border-radius:8px;background:var(--teal);z-index:-1}
+.pro #views:before{transform:translateX(100%)}
+#views button,#views button[aria-pressed]{background:transparent}
+#views button[aria-pressed=true]{color:var(--contrast)}
+#views button[aria-pressed=false]{color:var(--ink)}
+#views button:hover{box-shadow:inset 0 0 0 2px var(--teal)}
+#modeStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#mast #views button{min-width:max-content}
+.pro:not(.dark){--paper:#edf3f5;--panel:#fff;--ink:#122c39;--muted:#425e69;--control:#edf3f5;--teal:#065c69;--edge:#79929a;--line:#c7d9de;--accent:#075968;--sun:#d5ecea;--soft:#e4f3ef}
+.pro.dark{--teal:#8cdbdc;--accent:#9de4d8;--sun:#23433e}
+.pro h1,.pro h2{font-family:Arial,"Microsoft JhengHei",sans-serif;letter-spacing:0}
+.viewTag{display:inline-block;font:700 .86rem/1.6 Arial,"Microsoft JhengHei",sans-serif;letter-spacing:.03em;vertical-align:middle;margin-left:.55rem;padding:.06rem .48rem;border-radius:.3rem;background:var(--sun);color:var(--accent)}
+.pro #today .cover,.pro .brief,.pro #health,.pro .gradeGrid,.pro #radar .scale,.pro #radar .ends,.pro #abacus,.pro #traffic,.pro #wealth>p:not(:only-child){display:none}
+.pro #today .actions{margin:.6rem 0}
+.pro #macro{margin:.8rem 0}
+.pro #clinic #analysis{margin-top:.65rem}
+.pro #clinic .actions{margin-top:.55rem}
+
+#tape{background:#102f39;color:#f3fbff;display:grid;grid-template-columns:minmax(12rem,1fr) 2.6fr;gap:1.1rem;align-items:center;border:0}
+#tape small{color:#cbdee3}
+#tape .up{color:#ff9a93}
+#tape .down{color:#79ebbd}
+.indexPrice b{font:bold 2rem/1.25 Arial}
+.tapeValues{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;border-left:1px solid #64848d;padding-left:1rem}
+.tapeValues div:last-child{grid-column:1/-1}
+.tapeValues div:last-child b{display:inline;margin-left:.6rem}
+#positionsTop{margin:0 0 .9rem}
+#positionsTop .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+#positionsTop .metrics b{font-size:1.4rem}
+#proRadar:empty{display:none}
+#proRadar{margin-top:1rem}
+#proRadar #radar{background:var(--panel);padding:1rem;border:1px solid var(--line);border-radius:10px}
+@media(max-width:960px){
+ #tape{grid-template-columns:1fr;gap:.6rem}
+ .tapeValues{border-left:0;border-top:1px solid #64848d;padding:.5rem 0 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+ .tapeValues div:last-child b{display:block;margin-left:0}
+}
+@media(max-width:480px){
+ .page .title h1 .viewTag{font-size:.78rem;margin-left:.35rem}
+ .pro #clinic .title h1{font-size:1.12rem}
+ .tapeValues{grid-template-columns:1fr 1fr}
+ .tapeValues div:last-child{grid-column:1/-1}
+ .indexPrice b{font-size:1.85rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ #views:before{transition:transform 260ms cubic-bezier(.2,.8,.25,1)}
+ #views button{transition:color 140ms ease}
+ body,header,nav{transition:background-color .24s ease}
+}
