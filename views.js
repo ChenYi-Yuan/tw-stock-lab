@@ -9,10 +9,10 @@ function gradeCards(gap,growth,net,p){
 }
 function moneyTemp(ratio,margin,bias){
  const change=margin?.YesBalance>0?margin.TodayBalance/margin.YesBalance-1:null
- if(![ratio,change,bias].every(Number.isFinite))return '<p>散戶溫度計資料不足</p>'
+ if(![ratio,change,bias].every(Number.isFinite))return {label:'<p>散戶溫度計資料不足</p>',detail:''}
  const balance=(x,limit)=>Math.min(1,Math.max(-1,x/limit))
  const value=Math.round(50+50*(balance(ratio,.3)+balance(change,.02)+balance(bias,.1))/3)
- return '<h3>散戶溫度計　'+value+' / 100　'+(value>=75?'偏熱':value<=25?'偏冷':'中性')+'</h3>'+meterBar(value/100,'偏冷','偏熱')+'<small>自訂觀察值。小台非三大法人淨部位占比、融資日變動及 20 日乖離率，分別以 ±30%、±2%、±10% 為上下限，換算為 0 至 100 後等權平均。非投資勝率。</small>'
+ return {label:'<h3>散戶溫度計　'+value+' / 100　'+(value>=75?'偏熱':value<=25?'偏冷':'中性')+'</h3>',detail:meterBar(value/100,'偏冷','偏熱')+'<small>自訂觀察值。小台非三大法人淨部位占比、融資日變動及 20 日乖離率，分別以 ±30%、±2%、±10% 為上下限，換算為 0 至 100 後等權平均。非投資勝率。</small>'}
 }
 function gates(t){
  return !t.why&&[t.trio,t.five].every(r=>!r.error&&r.count>=10&&r.expect>0&&r.ret>0&&r.ret>r.bench)

@@ -468,3 +468,184 @@ html:has(#intro[open]) #results{max-height:5.6rem;top:100%}
  #introTitle{font-size:1.1rem}
 }
 @media(max-height:520px){#mobilebar{display:none}#intro .introHead{position:sticky;top:-.6rem;background:var(--panel)}}
+
+/* 收合來源，保留風險提示 */
+footer{padding:.35rem 0;margin:.35rem 0 0;font-size:clamp(14px,.8rem,19px);line-height:1.55}
+footer summary{background:none;border:0;min-height:44px;padding:.55rem 0;cursor:pointer;color:var(--teal);font-size:inherit}
+footer summary span{font-weight:400;color:var(--muted);margin-left:.8em}
+footer details{margin:0}
+footer p{margin:.45rem 0;line-height:1.6}
+#today .actions{margin:.65rem 0 0}
+#today .trend{display:flex;flex-direction:column}
+#indexChart{position:relative;min-height:10rem;flex:1}
+#indexChart svg{position:absolute;inset:0}
+.institutions:has(#major>p:only-child){display:flex;gap:.5rem 1rem;flex-wrap:wrap;align-items:center}
+.institutions:has(#major>p:only-child) h2,#major>p{margin:0}
+@media(min-width:961px){
+ :root{--market-height:150svh}
+ :root.compact{--market-height:100svh}
+ :root.xl{--market-height:200svh}
+ main:has(#today:not([hidden])){display:flex;flex-direction:column;min-height:calc(var(--market-height) - var(--mast,0px))}
+ #today:not([hidden]){display:flex;flex-direction:column;flex:1}
+ #today .overview{flex:1;grid-template-rows:1fr auto}
+ html:not(.compact):not(.pro) #today .overview{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+ html:not(.compact):not(.pro) #today .cover{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ html:not(.compact) #lead .priceRow{flex-direction:row;align-items:center;gap:.1rem .75rem}
+ html:not(.compact) #sessionStats{padding:1.1rem .8rem}
+ :root.xl #lead .priceRow{flex-direction:column;align-items:start}
+ :root.xl #today .overview{gap:1.25rem}
+ :root.xl #today .overview section{padding:1.4rem}
+ .compact #today .title{margin:.55rem 0}
+ .compact #today .overview{gap:.65rem}
+ .compact #today .overview section,.compact #tape,.compact #macro{padding:.7rem .9rem}
+ .compact #traffic:not(:empty){padding:.3rem .7rem;margin-bottom:.55rem}
+ .compact #today .cover{gap:.4rem;justify-content:space-evenly}
+ .compact #major:has(.flow){display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+ .compact:not(.pro) #major>small{display:none}
+ .compact #major .flow{margin:.35rem 0 0}
+ .compact #major .flow div+div{margin-bottom:0}
+ .compact.pro #major:has(.flow){display:block}
+ .compact.pro #today .overview{grid-template-columns:1.5fr 1fr;grid-template-rows:1fr}
+ .compact.pro #macro{margin:.5rem 0}
+ .pro:not(.compact) #today .overview{grid-template-rows:1fr}
+ .compact #today .actions{margin:.5rem 0 0}
+ .compact footer{padding:0}
+}
+@media(max-width:960px){
+ #indexChart{min-height:clamp(10rem,30svh,19rem)}
+ footer summary span{display:block;margin:0}
+ .compact #today .overview{gap:.5rem}
+ .compact #today .overview section{padding:.6rem;gap:.3rem}
+ .compact #today .title{margin:.5rem 0}
+ .compact #lead .priceRow{flex-direction:row;gap:.5rem;align-items:center}
+ .compact #lead p{margin:0}
+ .compact #sessionStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:.1rem;padding:.3rem}
+ .compact #sessionStats b{font-size:.91rem}
+ .compact #indexChart{min-height:9rem}
+ .compact #major .flow{margin:.25rem 0 0}
+ .compact #major .flow div+div{margin:0}
+}
+
+@media(min-width:961px) and (max-height:900px){
+ html:not(.compact):not(.pro) #major:has(.flow){display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+ html:not(.pro) #major>small{display:none}
+ html:not(.pro) #major .flow{margin:.25rem 0 0}
+ html:not(.pro) #major .flow div+div{margin-bottom:0}
+ html:not(.pro) #sessionStats{margin:0;padding:.45rem}
+ #today .title{margin:.5rem 0}
+ html:not(.pro) #today .overview section{padding:.7rem}
+ html:not(.pro) #today .overview{gap:.65rem}
+ #traffic:not(:empty){margin-bottom:.5rem;padding:.25rem .6rem}
+ .compact #lead .priceRow{flex-direction:row;align-items:center;gap:0 .7rem}
+ .compact #lead p{margin:.25rem 0}
+}
+@media(min-width:961px) and (max-width:1300px){
+ html:not(.xl) #mast .toolbar #search{flex:1;min-width:0;order:0}
+}
+@media(min-width:961px) and (max-height:800px){
+ html:not(.compact):not(.xl):not(.pro) #today .overview{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:1fr auto}
+ html:not(.compact):not(.xl):not(.pro) #today .cover{display:flex;justify-content:space-evenly;align-items:stretch}
+}
+@media(max-width:960px){
+ #today .overview{gap:.55rem}
+ #today .overview section{padding:.6rem;gap:.4rem}
+ #today .title{margin:.5rem 0;gap:.3rem}
+ #today #lead p{margin:.2rem 0 0}
+ #sessionStats{margin:0;grid-template-columns:repeat(3,minmax(0,1fr));padding:.4rem;gap:.25rem}
+ #sessionStats b{font-size:clamp(14px,4.6vw,1.04rem)}
+ #major .flow{margin:.3rem 0 0}
+ #major .flow div+div{margin:.15rem 0 0}
+ #traffic:not(:empty){margin-bottom:.4rem;padding:.25rem .5rem}
+ #today .actions{margin-top:.4rem}
+ .compact #today .title h1{display:none}
+ .compact #today .title{justify-content:space-between}
+ .compact #today .title button{padding-inline:.35rem}
+ .compact #asof{font-size:.9rem}
+ .compact #major>small,.compact footer summary span{display:none}
+ .compact #major .flow div+div{display:none}
+ .compact .trend h2{font-size:1rem}
+ .compact #major .flow{margin:0}
+ .compact #today .overview section{padding:.38rem .55rem}
+ .compact #indexChart{min-height:7rem}
+ .compact footer{padding:0}
+ #lead .price{font-size:2rem}
+}
+
+@media(min-width:961px){
+ .pro #macro .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));margin:.35rem 0;padding:.45rem}
+ .pro #macro .metrics b{font-size:1rem}
+ .pro #macro summary{padding:.25rem 0;min-height:2rem;border:0;background:none}
+ .pro #macro h3,.pro #macro p{margin:.2rem 0}
+ .pro #macro h2,.pro #macro>p,.pro #macro>h3{display:inline-block;margin-right:1rem}
+ .pro #macro>small,.pro #major>small{font-size:.87rem}
+ .pro #macro{padding:.55rem .8rem;margin:.45rem 0}
+ .pro #tape{padding:.65rem 1rem}
+ .pro #tape .tapeValues{grid-template-columns:repeat(3,1fr) 2fr}
+ .pro #tape .tapeValues div:last-child{grid-column:auto}
+ .pro #tape .tapeValues div:last-child b{display:block;margin-left:0}
+ .pro #major .flow{margin-top:.25rem}
+ .pro #major .flow div+div{margin:0}
+ .pro .overview .institutions{padding:.65rem}
+ .pro .overview .trend{padding:.65rem}
+ .pro #indexChart{min-height:8rem}
+ .compact.pro #macro{padding:.35rem .7rem;margin:.3rem 0}
+ .compact.pro #tape{padding:.3rem .7rem}
+ .compact.pro #tape .indexPrice b{font-size:1.55rem}
+ .compact.pro #major>small{display:none}
+ .compact.pro .overview .institutions{display:flex;flex-direction:column;justify-content:space-evenly;align-items:stretch}
+ .compact.pro .overview .flow{margin:.2rem 0}
+ .compact.pro #major>p{margin:0}
+}
+@media(min-width:1150px) and (max-width:1300px){
+ .xl #mast .toolbar #search{flex:1;min-width:0;order:0}
+}
+@media(min-width:961px) and (max-height:750px){
+ html.xl:not(.pro) #today .overview section{padding:.7rem}
+ html.xl:not(.pro) #today .overview{gap:.7rem}
+ html.xl #lead .priceRow{flex-direction:row}
+}
+@media(max-width:960px){
+ #today #sessionStats small,#today #sessionStats b{display:block}
+ #today #sessionStats small{font-size:.84rem}
+ #today #sessionStats b{line-height:1.3}
+ #today #sessionStats{padding:.25rem}
+ #today .cover{padding:.5rem}
+ #today .institutions{padding:.45rem}
+ #today .institutions:has(#major>p:only-child){gap:.15rem .5rem}
+ #major>small{display:none}
+ #today .flow .row{gap:.1rem}
+ #today .flow div+div{height:.3rem}
+ #today .flow{margin:0}
+ #today #traffic:not(:empty){margin-bottom:.3rem;padding:.1rem .45rem}
+ #today .title{margin:.3rem 0}
+ #today #lead .priceRow{line-height:1.28}
+ #today #lead .priceRow strong{font-size:1rem}
+ #today #lead .price{font-size:1.8rem}
+ footer{padding:0}
+ #today .actions{margin:.3rem 0 0}
+ #today #major>p{line-height:1.4}
+ #today .overview{gap:.35rem}
+ #today #climate{font-size:.86rem}
+ .compact #today .trend h2{display:none}
+ .compact #today .trend{padding:.25rem .5rem}
+ .compact #today #lead .price{font-size:1.7rem}
+ .compact #today #lead .priceRow strong{font-size:.94rem}
+ .compact #today #major .flow div+div{display:none}
+ .compact #today #major .flow .row{line-height:1.35}
+ .compact #today .overview .institutions{padding:.2rem .5rem}
+ .compact #today #lead .priceRow{gap:.25rem}
+ .compact #today #indexChart{min-height:6.5rem}
+ .compact #today #sessionStats b{font-size:clamp(13px,4vw,16px)}
+ html:not(.compact) #indexChart{min-height:10rem}
+}
+@media(min-width:1150px) and (max-height:800px){
+ .compact.pro #macro:not(:has(details[open])){position:relative}
+ .compact.pro #macro details:not([open]){position:absolute;right:.8rem;top:.2rem}
+ .compact.pro .indexPrice{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+ .compact.pro .indexPrice small{width:100%;line-height:1.2}
+ .compact.pro #tape{grid-template-columns:1.1fr 2.4fr}
+ .compact.pro #macro .metrics{margin:.2rem 0;padding:.25rem;line-height:1.35}
+ .compact.pro #today .overview section{padding:.4rem .6rem}
+ .compact.pro #today .title{margin:.3rem 0}
+ .compact.pro #indexChart{min-height:7rem}
+}

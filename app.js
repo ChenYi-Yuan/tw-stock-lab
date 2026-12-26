@@ -339,15 +339,15 @@ async function loadMarket(force=false){
 }
 $('reload').onclick=()=>{batchPromise=dailyScreen();loadMarket(true);refreshBook(true)}
 function indexChart(){
- const w=$('indexChart').clientWidth
- if(!market.length||!w)return
+ const w=$('indexChart').clientWidth,h=$('indexChart').clientHeight
+ if(!market.length||!w||!h)return
  if(market.length<2){$('indexChart').textContent='本月資料尚不足。';return}
  const days=market.slice(-60),p=days.map(x=>x.close),lo=Math.min(...p),hi=Math.max(...p),fs=fontSize()*.9
- const X=i=>6+(w-12)*i/(p.length-1),Y=v=>196-(v-lo)/(hi-lo||1)*144
+ const X=i=>6+(w-12)*i/(p.length-1),Y=v=>h-2.7*fs-(v-lo)/(hi-lo||1)*(h-4.4*fs)
  let body=''
  for(const v of [lo,hi])body+='<path stroke="var(--line)" stroke-dasharray="4 4" d="M0 '+Y(v)+'H'+w+'"/><text x="0" y="'+(v===lo?Y(v)+fs+3:Y(v)-9)+'">'+fmt(v)+'</text>'
  body+=line(p,X,Y,'var(--teal)',3)+'<circle cx="'+(w-6)+'" cy="'+Y(p.at(-1))+'" r="5" fill="var(--teal)"/>'
- html('indexChart',svg(w,263,'<g font-size="'+fs+'" fill="var(--muted)">'+body+'<text y="258">'+days[0].date.slice(5)+'</text><text x="'+w+'" y="258" text-anchor="end">'+days.at(-1).date.slice(5)+'</text></g>'))
+ html('indexChart',svg(w,h,'<g font-size="'+fs+'" fill="var(--muted)">'+body+'<text y="'+(h-4)+'">'+days[0].date.slice(5)+'</text><text x="'+w+'" y="'+(h-4)+'" text-anchor="end">'+days.at(-1).date.slice(5)+'</text></g>'))
 }
 new ResizeObserver(indexChart).observe($('indexChart'))
 async function diagnosis(){
@@ -589,7 +589,8 @@ async function macro(){
   const range=Math.max(.1,...paths.flat().map(Math.abs))
   chart='<p><strong style="color:var(--teal)">━━ 加權指數</strong>　<strong style="color:var(--purple)">┄┄ 美元兌台幣</strong></p>'+svg(560,170,'<path stroke="var(--edge)" d="M0 85H560"/>'+paths.map((p,j)=>line(p,i=>4+552*i/(p.length-1),v=>85-v/range*78,j?'var(--purple)':'var(--teal)',3).replace('<path',j?'<path stroke-dasharray="7 4"':'<path')).join(''))+'<small>'+matched[0].date+' 至 '+matched.at(-1).date+' 共同交易日累計變動　指數 '+pct(paths[0].at(-1)/100)+' ／ 匯率 '+pct(paths[1].at(-1)/100)+'</small>'
  }
- html('macro','<h2>市場資金雷達</h2>'+moneyTemp(ratio,m,d.ma[2]?d.close/d.ma[2]-1:null)+'<div class="metrics">'+metrics([['20 日乖離率',d.ma[2]?pct(d.close/d.ma[2]-1):'—'],['外資臺指期淨未平倉',position==null?'—':fmt(position)+' 口'],['外資現貨買賣超',$('major').querySelector('.flow span')?.textContent||'—'],['融資餘額',m?fmt(m.TodayBalance/1e8)+' 億元':'—'],['小台非三大法人淨部位占比（估）',percent(ratio)],['美元即期買賣中價',matched.length?fmt(matched.at(-1).usd)+' 元 · '+matched.at(-1).date:'—']])+'</div>'+chart+'<details><summary>數據口徑與限制</summary><p>小台估值為三大法人未平倉空單減多單，除以小台日盤未平倉總口數。其他交易人也包含非散戶。融資餘額僅呈現借款規模，無法據此判斷融資維持率。免費來源缺少完整分點、大戶與實際法人持倉成本。</p></details>')
+ const temperature=moneyTemp(ratio,m,d.ma[2]?d.close/d.ma[2]-1:null)
+ html('macro','<h2>市場資金雷達</h2>'+temperature.label+'<div class="metrics">'+metrics([['20 日乖離率',d.ma[2]?pct(d.close/d.ma[2]-1):'—'],['外資臺指期淨未平倉',position==null?'—':fmt(position)+' 口'],['外資現貨買賣超',$('major').querySelector('.flow span')?.textContent||'—'],['融資餘額',m?fmt(m.TodayBalance/1e8)+' 億元':'—'],['小台非三大法人淨部位占比（估）',percent(ratio)],['美元即期買賣中價',matched.length?fmt(matched.at(-1).usd)+' 元 · '+matched.at(-1).date:'—']])+'</div><details><summary>匯率比較與計算說明</summary>'+temperature.detail+chart+'<p>小台估值為三大法人未平倉空單減多單，除以小台日盤未平倉總口數。其他交易人也包含非散戶。融資餘額僅呈現借款規模，無法據此判斷融資維持率。免費來源缺少完整分點、大戶與實際法人持倉成本。</p></details>')
 }
 function marketLight(d,list){
  const f=list.find(t=>t.date===d.date&&t.name==='Foreign_Investor')
