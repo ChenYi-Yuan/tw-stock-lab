@@ -438,3 +438,16 @@ html:not(.pro) .institutions{grid-column:1/-1}
 #major .flow{flex-wrap:wrap}
 @media(max-width:960px){.overview{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:460px){#sessionStats{grid-template-columns:repeat(2,1fr)}#mobilebar .logo{gap:.15rem}#mobilebar .logo span{font-size:1rem}.overview .cover{padding:.8rem}}
+
+#intro{margin:auto;width:min(28rem,94vw);max-width:94vw;max-height:90dvh;padding:1.1rem;border:1px solid var(--line);border-top:5px solid #c79e4b;border-radius:14px;background:var(--panel);color:var(--ink);line-height:1.65;box-shadow:0 18px 70px #06132644}
+#intro::backdrop{background:#081525aa}
+html:has(#intro[open]){overflow:hidden}
+.introHead{display:flex;align-items:center;justify-content:space-between;gap:.35rem}
+#intro h2,#intro dl,#intro dd{margin:0}
+#intro p{margin:.8rem 0}
+#intro dl{background:var(--control);padding:.8rem;border-radius:9px}
+#intro dt{font-weight:bold;color:var(--teal)}
+#intro dd+dt{border-top:1px solid var(--line);margin-top:.6rem;padding-top:.6rem}
+#introSearch{width:100%;min-height:2.7rem}
+#skipIntro{white-space:nowrap}
+@media(max-width:480px){#intro{padding:.75rem;line-height:1.5}#intro h2{font-size:1.1rem}#intro dl{padding:.6rem}#intro p{margin:.6rem 0}}

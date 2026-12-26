@@ -470,7 +470,7 @@ function changeView(pro,animate=false){
  renderBook()
  if(!animate)return
  const page=document.querySelector('.page:not([hidden])')
- $('modeStatus').textContent='已切換至'+(pro?'老司機':'少年仔')+'模式'
+ $('modeStatus').textContent='已切換至'+(pro?'專業模式':'簡易模式')
  modeAnimation?.cancel()
  window.scrollTo({top:0,behavior:'instant'})
  if(page?.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -761,3 +761,27 @@ function afterClose(){
  }
 }
 setInterval(afterClose,60000)
+
+function initIntro(){
+ const guide=$('intro')
+ const show=()=>{
+  guide.showModal()
+  guide.scrollTop=0
+  try{localStorage.setItem('gudongGuideSeen','1')}catch{
+   try{sessionStorage.setItem('gudongGuideSeen','1')}catch{}
+  }
+ }
+ $('openIntro').onclick=show
+ $('skipIntro').onclick=()=>guide.close()
+ $('introSearch').onclick=()=>{
+  guide.close()
+  $('query').focus()
+ }
+ try{
+  if(localStorage.getItem('gudongGuideSeen'))return
+ }catch{
+  try{if(sessionStorage.getItem('gudongGuideSeen'))return}catch{return}
+ }
+ show()
+}
+initIntro()
