@@ -76,7 +76,16 @@ for(const [id,data] of Object.entries(series)){
  }
 }
 const radar=Object.entries(raw).filter(([k])=>k!=='0050').map(([id,a])=>({id,...m.radar(a[0],a[4],a[3],a[5])}))
-process.stdout.write(JSON.stringify({date,items,radar,lab}))
+const prev=JSON.parse(require('fs').readFileSync('daily.json','utf8'))
+const find=require('./patterns.js'),patterns={}
+for(const {id} of radar){
+ const data=series[id].map(t=>t.raw)
+ const years=[0,...new Set(data.map(d=>Number(d.date.slice(0,4))))]
+ patterns[id]=Object.fromEntries(years.map(y=>[y,find(data,y)]))
+}
+const generated=new Date().toISOString()
+const ledger=require('./ledger.js')(prev.ledger,{date,items,radar},series,generated)
+process.stdout.write(JSON.stringify({date,items,radar,lab,generated,ledger,patterns}))
 """
     report=json.loads(subprocess.check_output(['node','-e',js],input=json.dumps(bundle).encode(),cwd=ROOT))
     path=ROOT/'daily.json'
@@ -88,6 +97,7 @@ process.stdout.write(JSON.stringify({date,items,radar,lab}))
             report['twse']=json.loads(path.read_text(encoding='utf8')).get('twse')
     if path.exists() and json.loads(path.read_text(encoding='utf8'))['date']>report['date']:
         raise ValueError('Older data refused')
-    path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+    text=json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)
+    path.write_text(text+'\n',encoding='utf8')
     print(report['date'],len(report['items']),'tests')
 if __name__=='__main__':main()

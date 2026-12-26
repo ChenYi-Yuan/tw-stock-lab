@@ -132,3 +132,5 @@ function initFour(){
  }
  plan()
 }
+
+if(typeof module!=='undefined')module.exports={dailyChoices}

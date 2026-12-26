@@ -66,7 +66,7 @@ async function daily(k,force=false){
   if(k==='TAIEX')raw=(latestScreen?.twse?.index||[]).map(([date,open,max,min,close])=>({date,open,max,min,close,stock_id:k}))
   else raw=q?[{date:q[1],open:q[2],max:q[3],min:q[4],close:q[5],spread:q[6],Trading_Volume:q[7],stock_id:k}]:[]
   const prior=cache.get(k)
-  if(prior?.length&&prior.at(-1).date>=raw.at(-1)?.date)return prior
+  if(prior?.length&&(!raw.length||prior.at(-1).date>=raw.at(-1).date)){prior.retained=!prior.fallback;return prior}
  }
  const data=raw.filter(x=>x.stock_id===k&&x.close>0&&x.open>0&&/^\d{4}-\d\d-\d\d$/.test(x.date)).sort((a,b)=>a.date.localeCompare(b.date))
  if(!data.length)throw Error()
@@ -170,31 +170,6 @@ function plot(){
 }
 new ResizeObserver(()=>{plot();historyMatch()}).observe($('plot'))
 
-function corr(a,b){
- const x=mean(a),y=mean(b)
- let num=0,u=0,v=0
- a.forEach((n,i)=>{num+=(n-x)*(b[i]-y);u+=(n-x)**2;v+=(b[i]-y)**2})
- return u*v?Math.max(-1,Math.min(1,num/Math.sqrt(u*v))):NaN
-}
-const curve=a=>a.map(d=>100*(d.close/a[0].close-1))
-function findCurves(data,year){
- const recent=data.slice(-21),current=curve(recent),matches=[]
- for(let i=20;i<data.length-21;i++){
-  if(year&&Number(data[i].date.slice(0,4))!==year)continue
-  const segment=data.slice(i-20,i+1),past=curve(segment)
-  const score=corr(current,past)
-  if(!Number.isFinite(score))continue
-  const gap=mean(past.slice(1).map((v,j)=>Math.abs(v-current[j+1])))
-  matches.push({i,segment,past,score,gap})
- }
- matches.sort((a,b)=>b.score-a.score||a.gap-b.gap)
- const picks=[]
- for(const item of matches){
-  if(picks.every(p=>Math.abs(p.i-item.i)>20))picks.push(item)
-  if(picks.length===3)break
- }
- return {recent,current,picks,count:matches.length}
-}
 let rank=0,comparison=null
 function historyMatch(){
  $('alertLink').textContent=''
@@ -202,37 +177,43 @@ function historyMatch(){
  const year=Number($('year').value)
  if(comparison?.data!==rows||comparison.year!==year){
   rank=0
-  comparison={data:rows,year,...findCurves(rows,year)}
+  const saved=rows.fallback&&latestScreen?.date===rows.at(-1).date&&latestScreen.patterns?.[id]?.[year]
+  comparison={data:rows,year,...(saved||findCurves(rows,year))}
  }
  const {recent,current,picks,count}=comparison
  if(!picks.length)return html('match','<p>所選期間缺少可比較的走勢。請改選其他年份，或確認有足夠的收盤價變化。</p>')
  const best=picks[0]
  if(best.score>=.9)$('alertLink').textContent=id+' 歷史相似走勢提醒 · 曲線相關係數 '+best.score.toFixed(3)+'　查看比對 ↓'
- const {i,segment,past,score,gap}=picks[rank]
- const period=a=>'<time>'+a[0].date+'</time> 至 <time>'+a.at(-1).date+'</time>'
+ const {segment,past,score,gap,tail,until}=picks[rank]
+ const period=a=>'<time>'+a[0]+'</time> 至 <time>'+a.at(-1)+'</time>'
  const w=$('match').clientWidth||480,fs=fontSize()*.9,h=fs*12
- const bound=Math.max(.1,...current.concat(past).map(Math.abs))
+ const horizon=Number($('follow').value),path=tail.slice(0,horizon+1)
+ const bound=Math.max(.1,...current.concat(past,path).map(Math.abs))
  const left=fs*(bound>=100?4:3.3),right=w-10,base=h*.44
- const x=k=>left+k*(right-left)/20,y=v=>base-v/bound*(base-fs)
+ const x=k=>left+k*(right-left)/(20+horizon),y=v=>base-v/bound*(base-fs)
  let body=''
  for(const v of [bound,0,-bound]){
   body+='<path d="M'+left+' '+y(v)+'H'+right+'" stroke="'+(v?'var(--line)':'var(--edge)')+'" stroke-dasharray="5 5"/><text x="0" y="'+(y(v)+fs*.32)+'">'+(v?v.toFixed(bound<10?1:0):0)+'%</text>'
  }
- for(const k of (w<500?[0,10,20]:[0,5,10,15,20])){
-  body+='<text x="'+x(k)+'" y="'+(h-4)+'" text-anchor="'+(k===0?'start':k===20?'end':'middle')+'">'+(k?(w<500?k+'日':'第 '+k+' 日'):'起點')+'</text>'
+ body+='<rect x="'+x(20)+'" y="0" width="'+(right-x(20))+'" height="'+(h-fs*1.5)+'" fill="var(--teal)" opacity=".07"/><path d="M'+x(20)+' 0V'+(h-1.5*fs)+'" stroke="var(--muted)" stroke-dasharray="4 4"/>'
+ for(const k of (w<520&&horizon===5?[0,20+horizon]:[0,20,20+horizon])){
+  body+='<text x="'+x(k)+'" y="'+(h-4)+'" text-anchor="'+(k===0?'start':k===20&&horizon>=20?'middle':'end')+'">'+(k===0?'起點':k===20?'比對終點':'+'+horizon+' 日')+'</text>'
+
  }
  body+=line(past,x,y,'var(--purple)',3.5).replace('<path','<path stroke-dasharray="9 5"')+line(current,x,y,'var(--teal)',3)
+ if(path.length>1)body+=line(path,k=>x(20+k),y,'var(--tail)',3.5)+'<circle cx="'+x(19+path.length)+'" cy="'+y(path.at(-1))+'" r="4" fill="var(--tail)"/>'
  const graph=svg(w,h,'<g fill="var(--muted)" font-size="'+fs+'">'+body+'</g>')
- const after=i+5<rows.length-21?pct(rows[i+5].close/rows[i].close-1):'後續資料不足'
+ const after=tail.length>horizon?pct((100+tail[horizon])/(100+tail[0])-1):'資料不足'
+ const legend=path.length>1?'━ 歷史後續 '+(path.length-1)+' 日，至 '+until[path.length-1]:'無不重疊的後續資料'
  const buttons=picks.map((_,j)=>'<button data-rank="'+j+'" aria-pressed="'+(rank===j)+'">第 '+(j+1)+' 名</button>').join('')
  const open=$('match').querySelector?.('details')?.open
  html('match','<p>近 20 個交易日共比對 '+count.toLocaleString('en-US')+' 段歷史走勢。</p>'+
  '<div class="row ranks">'+buttons+'</div><div role="status">'+
  '<h3>'+(score>=.9?'高度相似':score>=.7?'走勢相近':'相似度有限')+'　<span>曲線相關係數 '+score.toFixed(3)+'</span></h3>'+
  '<p class="recent">━━ 近期　'+period(recent)+'</p><p class="past">┄┄ 歷史　'+period(segment)+'</p></div>'+
- graph+'<p>以 0% 為起點，兩條曲線平均相差 '+gap.toFixed(2)+' 個百分點。</p>'+
- '<div class="metrics">'+metrics([['該歷史區間漲跌幅',pct(past.at(-1)/100)],['其後 5 個交易日漲跌幅',after]])+'</div>'+
- '<small>後續漲跌僅代表該次歷史結果，無法預測本次行情。</small>'+
+ '<p class="tailKey">'+legend+'</p>'+graph+'<p>以 0% 為起點，兩條曲線平均相差 '+gap.toFixed(2)+' 個百分點。</p>'+
+ '<div class="metrics">'+metrics([['該歷史區間漲跌幅',pct(past.at(-1)/100)],['其後 '+horizon+' 個交易日漲跌幅',after]])+'</div>'+
+ '<small>陰影區僅繪製歷史實際收盤走勢，排除與近期重疊的日期。未還原價格可能受除權息或分割影響，並非預測。</small>'+
  '<details '+(open?'open':'')+'><summary>比對方法與提醒條件</summary><p>以 21 筆收盤價計算 20 個交易日的累積漲跌幅，使用皮爾森相關係數衡量曲線形狀。係數越接近 1，走勢方向越一致，漲跌幅度仍可能不同。</p><p>從 2020 年 11 月起的可用資料中，按區間結束年份篩選，排除與近期重疊的日期，最多列出三段彼此不重疊的走勢。最高係數達 0.90 時顯示提醒。大量比對可能找到偶然相似的走勢。</p></details>')
 }
 $('match').onclick=e=>{
@@ -242,6 +223,7 @@ $('match').onclick=e=>{
  historyMatch()
  $('match').querySelector('[aria-pressed="true"]').focus({preventScroll:true})
 }
+$('follow').onchange=historyMatch
 $('year').onchange=historyMatch
 for(let y=new Date().getFullYear();y>=2020;y--)$('year').add(new Option(y+' 年',y))
 
@@ -615,12 +597,13 @@ async function dailyScreen(){
   try{
    const j=await (await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(8000)})).json()
    if(!/^\d{4}-\d\d-\d\d$/.test(j.date)||!j.items.length||j.items.length!==j.radar?.length*4||!j.items.every(x=>valid(x.id)&&Number.isInteger(x.rule)))continue
-   if(!j.radar||!j.twse?.quotes)continue
+   if(!j.radar||!j.twse?.quotes||!Array.isArray(j.ledger)||!j.patterns)continue
    latestScreen=JSON.parse(JSON.stringify(j),(k,v)=>typeof v==='string'?clean(v):v)
    for(const [code,q] of Object.entries(latestScreen.twse.quotes))if(valid(code)&&!names[code])names[code]=clean(q[0])
-   renderScreen();renderLab();return
+   renderScreen();renderLab();if(rows.fallback){comparison=null;historyMatch()}return
   }catch{}
  }
+ if(latestScreen)latestScreen.retained=true
  renderLab();$('screen').textContent='暫時無法載入每日篩選。'
 }
 let book=[]
@@ -714,7 +697,7 @@ function initLab(){
  $('tradeDay').max=$('tradeDay').value=bookDay()
  $('journalForm').onsubmit=async e=>{
   e.preventDefault()
-  const form=e.currentTarget,fd=new FormData(form),k=fd.get('code').trim().toUpperCase(),p={id:k,date:fd.get('day'),open:+fd.get('price'),qty:+fd.get('qty'),stop:+fd.get('stop'),target:+fd.get('target'),reason:fd.get('reason').trim()}
+  const form=e.currentTarget,fd=new FormData(form),k=fd.get('code').trim().toUpperCase(),p={id:k,date:fd.get('day'),open:+fd.get('price'),qty:+fd.get('qty'),stop:+fd.get('stop'),target:+fd.get('target')||null,reason:fd.get('reason').trim()}
   const msg=$('journalMsg')
   if(p.target&&p.target<=p.open){msg.textContent='停利價應高於買進價。';return}
   if(!valid(k)||!p.reason||p.stop>=p.open){msg.textContent='請確認代號、買進理由，且停損價需低於買價。';return}
