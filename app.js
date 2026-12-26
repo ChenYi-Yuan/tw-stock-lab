@@ -1,10 +1,11 @@
 'use strict'
 const $=id=>document.getElementById(id), html=(id,value)=>$(id).innerHTML=value
-function setSize(xl){
- document.documentElement.classList.toggle('xl',xl)
- $('large').setAttribute('aria-pressed',String(!xl))
- $('extra').setAttribute('aria-pressed',String(xl))
- try{localStorage.stockpathSize=xl?'xl':'large'}catch{}
+function setSize(size){
+ const root=document.documentElement
+ root.classList.toggle('xl',size==='xl')
+ root.classList.toggle('compact',size==='small')
+ document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===size)))
+ try{localStorage.stockpathSize=size}catch{}
  if(rows.length){plot();historyMatch()}
 }
 const fontSize=()=>parseFloat(getComputedStyle(document.documentElement).fontSize)
@@ -245,11 +246,13 @@ $('year').onchange=historyMatch
 for(let y=new Date().getFullYear();y>=2020;y--)$('year').add(new Option(y+' 年',y))
 
 
-$('large').onclick=()=>setSize(false)
-$('extra').onclick=()=>setSize(true)
-let preferXL=false
-try{preferXL=localStorage.stockpathSize==='xl'}catch{}
-setSize(preferXL)
+let textSize='large'
+try{if(['xl','small'].includes(localStorage.stockpathSize))textSize=localStorage.stockpathSize}catch{}
+setSize(textSize)
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-size]')
+ if(b)setSize(b.dataset.size)
+})
 const todayKey=()=>new Date(Date.now()+28800000).toISOString().slice(0,10)
 const since=days=>new Date(Date.now()-days*86400000).toISOString().slice(0,10)
 
@@ -763,25 +766,101 @@ function afterClose(){
 setInterval(afterClose,60000)
 
 function initIntro(){
- const guide=$('intro')
- const show=()=>{
-  guide.showModal()
+ const guide=$('intro'),spot=$('spotlight'),next=$('nextIntro'),back=$('prevIntro')
+ const steps=[
+  ['#search','搜尋股票','輸入股名或代號，例如「2330」，再點選搜尋結果。'],
+  ['#views','切換模式','點選「簡易模式」看重點，或選「專業模式」查看 K 線與籌碼。'],
+  ['#mast a[href="#today"]:not(.logo)','市場總覽','點選「市場」查看加權指數與三大法人動向。行情為收盤資料。'],
+  ['#mast a[href="#clinic"]','個股分析','點選「個股」查看股價走勢，也能比對歷史相似曲線。'],
+  ['#mast a[href="#picks"]','選股回測','點選「選股」比較策略的歷史報酬與最大回撤。'],
+  ['#mast a[href="#basket"]','持倉管理','點選「持倉」管理自選股、記錄模擬交易及檢查停損。']
+ ]
+ let i=0,target,returnFocus,frame
+ const inactive=new Set()
+ function enable(){
+  for(const node of inactive)node.inert=false
+  inactive.clear()
+ }
+ function position(){
+  if(!guide.open)return
+  const r=target.getBoundingClientRect(),results=$('results')
+  const bottom=Math.max(r.bottom,i===0&&results.childElementCount?results.getBoundingClientRect().bottom:0)
+  const width=document.documentElement.clientWidth,height=window.innerHeight
+  Object.assign(spot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:bottom-r.top+'px'})
+  const x=Math.max(8,Math.min(width-guide.offsetWidth-8,r.left+(r.width-guide.offsetWidth)/2))
+  const y=bottom+16
+  Object.assign(guide.style,{left:x+'px',top:y+'px',maxHeight:Math.max(90,height-y-8)+'px'})
+ }
+ function schedule(){
+  cancelAnimationFrame(frame)
+  if(guide.open)frame=requestAnimationFrame(position)
+ }
+ function step(n){
+  if(n===steps.length)return finish()
+  i=n
+  enable()
+  const [selector,title,body]=steps[i]
+  target=document.querySelector(selector)
+  for(const node of document.querySelectorAll('main,footer,#mobilebar,#mast a,#mast button,#query')){
+   if(!node.inert&&!target.contains(node)){node.inert=true;inactive.add(node)}
+  }
+  $('stepNumber').textContent='第 '+(i+1)+' / '+steps.length+' 步'
+  $('introTitle').textContent=title
+  $('introText').textContent=body
+  $('stepBar').value=i+1
+  back.disabled=i===0
+  next.textContent=i===steps.length-1?'完成':'下一步'
   guide.scrollTop=0
-  try{localStorage.setItem('gudongGuideSeen','1')}catch{
-   try{sessionStorage.setItem('gudongGuideSeen','1')}catch{}
+  position()
+  $('introTitle').focus({preventScroll:true})
+  schedule()
+ }
+ function finish(){
+  enable()
+  spot.hidden=true
+  guide.close()
+  if(returnFocus?.getClientRects().length)returnFocus.focus({preventScroll:true})
+  else if(target?.matches('a'))target.focus({preventScroll:true})
+ }
+ function show(){
+  returnFocus=document.activeElement
+  window.scrollTo({top:0,behavior:'instant'})
+  guide.show()
+  spot.hidden=false
+  step(0)
+  try{localStorage.setItem('gudongTourSeen','1')}catch{
+   try{sessionStorage.setItem('gudongTourSeen','1')}catch{}
   }
  }
  $('openIntro').onclick=show
- $('skipIntro').onclick=()=>guide.close()
- $('introSearch').onclick=()=>{
-  guide.close()
-  $('query').focus()
- }
- try{
-  if(localStorage.getItem('gudongGuideSeen'))return
- }catch{
-  try{if(sessionStorage.getItem('gudongGuideSeen'))return}catch{return}
- }
+ $('skipIntro').onclick=finish
+ next.onclick=()=>step(i+1)
+ back.onclick=()=>step(i-1)
+ document.addEventListener('keydown',e=>{
+  if(!guide.open)return
+  if(e.key==='Escape'){e.preventDefault();finish()}
+  if(e.key==='Tab'){
+   const controls=[...(target.matches('a')?[target]:target.querySelectorAll('input,button')),...guide.querySelectorAll('button:not(:disabled)')]
+   const idx=controls.indexOf(document.activeElement)
+   e.preventDefault()
+   controls[idx<0?(e.shiftKey?controls.length-1:0):(idx+(e.shiftKey?-1:1)+controls.length)%controls.length].focus()
+  }
+ })
+ document.addEventListener('click',e=>{
+  if(!guide.open||!e.composedPath().includes(target))return
+  if(i===0&&!e.target.closest('[data-id]'))return
+  if(i===1&&!e.target.closest('button'))return
+  step(i+1)
+ })
+ $('search').addEventListener('submit',()=>{
+  if(guide.open&&i===0&&!$('results').querySelector('p'))step(1)
+ })
+ const observer=new ResizeObserver(schedule)
+ for(const el of [$('mast'),$('results'),guide])observer.observe(el)
+ window.addEventListener('resize',schedule)
+ window.addEventListener('scroll',schedule,{passive:true})
+ try{if(localStorage.getItem('gudongTourSeen'))return}
+ catch{try{if(sessionStorage.getItem('gudongTourSeen'))return}catch{return}}
  show()
 }
 initIntro()

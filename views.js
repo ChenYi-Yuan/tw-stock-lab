@@ -109,14 +109,12 @@ function drawPortfolio(){
 function initFour(){
  const bar=document.createElement('div')
  bar.id='mobilebar'
- bar.innerHTML='<a class="logo" href="#today">'+document.querySelector('.logo').innerHTML+'</a><button id="mobileTea"></button><button id="mobileSize"></button>'
+ bar.innerHTML='<a class="logo" href="#today">'+document.querySelector('.logo').innerHTML+'</a><button id="mobileTea"></button><div id="mobileSizes" role="group" aria-label="文字大小">'+$('sizes').innerHTML+'</div>'
  $('mast').before(bar)
  function labels(){
   $('mobileTea').textContent=$('tea').textContent
-  $('mobileSize').textContent=document.documentElement.classList.contains('xl')?'改大字':'特大字'
  }
  $('mobileTea').onclick=()=>{$('tea').click();labels()}
- $('mobileSize').onclick=()=>{$(document.documentElement.classList.contains('xl')?'large':'extra').click();labels()}
  labels()
  new MutationObserver(labels).observe(document.documentElement,{attributeFilter:['class']})
  new ResizeObserver(()=>document.documentElement.style.setProperty('--mast',Math.ceil($('mast').getBoundingClientRect().height)+'px')).observe($('mast'))
@@ -134,4 +132,3 @@ function initFour(){
  }
  plan()
 }
-

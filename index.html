@@ -5,13 +5,13 @@
 <meta name="theme-color" content="#0d1522">
 <link rel="icon" type="image/png" href="gudong.png">
 <title>股董｜台股分析與策略回測</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <div id="mast"><header>
 <div class="wrap toolbar">
 <a class="logo" href="#today"><i aria-hidden="true"></i><span>股董</span></a>
 <form id="search"><input id="query" placeholder="搜尋股名或代號" autocomplete="off" aria-label="搜尋股名或代號"><button aria-label="查詢"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button><div id="results"></div></form>
 
-<div class="prefs"><div id="views" role="group" aria-label="看盤模式"><button type="button" id="simple" aria-pressed="true">簡易模式</button><button type="button" id="expert" aria-pressed="false">專業模式</button></div><button id="tea" aria-pressed="false">深色</button><div id="sizes" role="group" aria-label="文字大小"><button id="large" aria-pressed="true">大字</button><button id="extra" aria-pressed="false">特大字</button></div></div>
+<div class="prefs"><div id="views" role="group" aria-label="看盤模式"><button type="button" id="simple" aria-pressed="true">簡易模式</button><button type="button" id="expert" aria-pressed="false">專業模式</button></div><button id="tea" aria-pressed="false">深色</button><div id="sizes" role="group" aria-label="文字大小"><button data-size="small" aria-label="小字">小</button><button data-size="large" aria-label="中字">中</button><button data-size="xl" aria-label="大字">大</button></div></div>
 </div>
 </header>
 <nav aria-label="主要導覽"><div class="wrap">
@@ -20,15 +20,12 @@
 <a href="#picks"><svg viewBox="0 0 24 24"><path d="M2 3H22L14 13V19L10 21V13Z"/></svg><span>選股<span class="long">回測</span></span></a>
 <a href="#basket"><svg viewBox="0 0 24 24"><path d="M3 7h18v14H3zM8 7V3h8v4M3 12h18M12 11v3"/></svg><span>持倉<span class="long">管理</span></span></a>
 </div></nav></div>
-<dialog id="intro" aria-labelledby="introTitle">
- <div class="introHead"><h2 id="introTitle">股董使用指南</h2><button id="skipIntro" autofocus>略過</button></div>
- <p>在上方輸入股名或代號，例如「台積電」或「2330」，再點選搜尋結果。</p>
- <dl>
-  <dt>簡易模式</dt><dd>快速查看漲跌、近期走勢與風險提示。</dd>
-  <dt>專業模式</dt><dd>查看 K 線、法人籌碼，並比較策略回測結果。</dd>
- </dl>
- <p>可隨時在頁首切換模式。行情採收盤資料，非即時報價。</p>
- <button id="introSearch" class="primary">搜尋個股</button>
+<div id="spotlight" hidden></div>
+<dialog id="intro" aria-labelledby="introTitle" aria-describedby="introText">
+ <div class="introHead"><b id="stepNumber"></b><button id="skipIntro">略過</button></div>
+ <progress id="stepBar" max="6" value="1" aria-label="導覽進度"></progress>
+ <div aria-live="polite" aria-atomic="true"><h2 id="introTitle" tabindex="-1"></h2><p id="introText"></p></div>
+ <div class="introButtons"><button id="prevIntro">上一步</button><button id="nextIntro" class="primary">下一步</button></div>
 </dialog>
 <main class="wrap"><span id="modeStatus" role="status" aria-live="polite"></span><div id="alarm" role="alert"></div>
 <div id="today" class="page">
@@ -110,4 +107,4 @@
 <p>技術指標與策略回測僅供研究參考，不構成個別投資建議。歷史績效不代表未來報酬，投資人應自行評估市場風險及承受損失的能力。</p></footer>
 </main>
 
-<script src="engine.js?v=11"></script><script src="lab.js?v=11"></script><script src="views.js?v=11"></script><script src="app.js?v=11"></script></html>
+<script src="engine.js?v=12"></script><script src="lab.js?v=12"></script><script src="views.js?v=12"></script><script src="app.js?v=12"></script></html>
