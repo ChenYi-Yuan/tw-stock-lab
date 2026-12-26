@@ -94,7 +94,10 @@ const Model=(()=>{
   const high=data.length>=20&&d.close>=Math.max(...data.slice(-20).map(t=>t.close))*.97
   const hot=delta>=.05&&high&&volume>=1.5
   const low=delta<=-.05&&growth!=null&&growth>=-.05&&net>0
-  return {delta,growth,net,volume,hot,low}
+  const short=Number.isFinite(m?.ShortSaleTodayBalance)?m.ShortSaleTodayBalance:null
+  const shortDelta=short!==null&&m.ShortSaleYesterdayBalance>0?short/m.ShortSaleYesterdayBalance-1:null
+  const bias=data.length>=20?d.close/avg(data.slice(-20).map(t=>t.close))-1:null
+  return {delta,growth,net,volume,hot,low,short,shortDelta,bias}
  }
  return {prepare,evaluate,simulate,net,tax,rules,radar}
 })()

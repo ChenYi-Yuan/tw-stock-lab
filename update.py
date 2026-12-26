@@ -38,7 +38,7 @@ def load(code):
     return data
 
 def main():
-    codes=['0050','2330','2317','2454','2308']
+    codes=['0050','2330','2317','2454','2308','2303','2881','2882','2412','1301','3711']
     bundle={code:load(code) for code in codes}
     js="""
 const m=require('./engine.js'),raw=JSON.parse(require('fs').readFileSync(0,'utf8'))
