@@ -6,7 +6,7 @@ function setSize(size){
  root.classList.toggle('compact',size==='small')
  document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===size)))
  try{localStorage.stockpathSize=size}catch{}
- if(rows.length){plot();historyMatch()}
+ if(rows.length){plot();historyMatch();drawRecent()}
 }
 const fontSize=()=>parseFloat(getComputedStyle(document.documentElement).fontSize)
 const api='https://api.finmindtrade.com/api/v4/', colors=['var(--amber)','var(--purple)','var(--blue)'], periods=[5,10,20]
@@ -87,7 +87,7 @@ async function select(k,force=false){
  if(s!==seq)return
  id=k;rows=data;$('labCode').replaceChildren(new Option(k,k));$('tested').textContent=k+' '+(names[k]||'')+' 回測'
  $('status').textContent='日線截至 '+rows.at(-1).date+(data.fallback?'（證交所備援，僅單日）':'（非即時）')
- quote();plot();historyMatch();backtest();renderWatch();diagnosis();renderBook()
+ $('recentPrice').hidden=rows.length<2;quote();drawRecent();plot();historyMatch();backtest();renderWatch();diagnosis();renderBook()
  }catch(e){if(s===seq)$('tested').textContent=k+' 讀取失敗，以下保留 '+id+' 的結果';if(s===seq)$('status').textContent=k+' 查詢失敗，請確認代號或稍後重試。'+(rows.length?'保留原資料。':'')}
 }
 $('refresh').onclick=()=>{benchmark=null;select(id,true);loadWatch(id);refreshBook(true)}
@@ -274,11 +274,17 @@ function expand(open){
 }
 $('abacus').onclick=()=>expand($('analysis').hidden)
 function navigate(){
- const hash=location.hash.slice(1),deep=['history','test','lab'].includes(hash)
- const page=['basket','journal','watchlist'].includes(hash)?'basket':['lab','test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
+ const hash=location.hash.slice(1),deep=['history','test','lab','savings'].includes(hash)
+ const page=['basket','journal','watchlist','savings'].includes(hash)?'basket':['lab','test','picks'].includes(hash)?'picks':['history','clinic','market'].includes(hash)?'clinic':'today'
  document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==page)
  document.querySelectorAll('nav a').forEach(el=>el.setAttribute('aria-current',el.hash==='#'+page?'page':'false'))
+ if(page==='clinic')panelSelect($('clinic'),expert?'analysis':'summaryQuote')
+ if(page==='basket')panelSelect($('basket'),hash==='watchlist'||hash==='savings'?'watchlist':'bookColumn')
+ if(page==='picks')panelSelect($('picks'),hash==='test'?'test':expert?'research':'signals')
  if(hash==='history')expand(true)
+ if(page==='clinic'&&hash!=='history')expand(expert)
+ if(hash==='journal'&&!$('alarm').textContent)$('entry').open=true
+ if(hash==='test'||hash==='watchlist'||hash==='journal')$(hash).scrollTop=0
  if(page==='clinic'&&rows.length){plot();historyMatch()}
  if(page==='today')indexChart()
  if(page!=='basket'&&editing)$('edit').click()
@@ -362,7 +368,7 @@ async function diagnosis(){
  if(data!==rows)return
  if(!data.fallback)study(data,k,list);checkStock(data,k,list,revs)
  const net=flows(list,d.date,'funds',1),rev=revs.filter(t=>t.create_time<=d.date).at(-1)
- cards[2][1]=net==null?'暫無資料':(net>0?'買超 ':net<0?'賣超 ':'持平 ')+fmt(Math.abs(net))+' 股'
+ cards[2][1]=!Number.isFinite(net)?'暫無資料':(net>0?'買超 ':net<0?'賣超 ':'持平 ')+fmt(Math.abs(net))+' 股'
  cards[3]=rev&&Number.isFinite(rev.revenue)?[Number(rev.revenue_year)+' 年 '+Number(rev.revenue_month)+' 月營收',fmt(rev.revenue/1e8)+' 億元']:['月營收','暫無資料']
  html('health',metrics(cards))
 }
@@ -459,12 +465,12 @@ function changeView(pro,animate=false){
  $('expert').setAttribute('aria-pressed',String(pro))
  try{localStorage.gudongView=pro?'pro':'simple'}catch{}
  modeTitles(pro)
+ panelSelect($('clinic'),pro?'analysis':'summaryQuote')
+ panelSelect($('picks'),location.hash==='#test'?'test':pro?'research':'signals')
  if(pro){
   $('proRadar').append($('radar'))
-  $('research').after($('screen'))
  }else{
   $('health').after($('radar'))
-  $('research').before($('screen'))
  }
  $('mode').selectedIndex=pro?1:0
  expand(pro)
@@ -527,7 +533,7 @@ function backtest(){
  const result=$('horizon').value==='5'?five:trio
  const hint=why|| (eligible?'符合雙期間篩選條件':'通過績效門檻，目前無一致的新進場訊號')
  const info=r=>r.error||('策略 '+pct(r.ret)+' ／ 0050 '+pct(r.bench)+' ／ 勝率 '+winRate(r))
- html('guide','<h2>收盤策略檢核</h2><p>'+notes[rule]+'</p><p>3 年　'+info(trio)+'</p><p>5 年　'+info(five)+'</p><b>'+hint+'</b>')
+ html('guide','<p>'+notes[rule]+'</p><p>3 年　'+info(trio)+'</p><p>5 年　'+info(five)+'</p><b>'+hint+'</b>')
  if(result.error)return html('report','<p>'+result.error+'，無法提供本期績效。</p>')
  const r=result
  const table=metrics([['策略淨報酬',pct(r.ret)],['同期 0050',pct(r.bench)],['最大回撤',pct(r.dd)],['已平倉勝率',winRate(r)],['每筆平均淨報酬',percent(r.expect)],['已平倉筆數',r.count]])
@@ -716,7 +722,7 @@ function initLab(){
   try{
    const bars=await daily(k)
    if(!bars.some(t=>t.date===p.date)){msg.textContent='買進日缺少交易資料，請選擇已公布收盤價的交易日。';return}
-   if(saveBook([p,...book])){form.reset();$('tradeDay').value=bookDay();plan();msg.textContent='已儲存至本機。'}
+   if(saveBook([p,...book])){$('entry').open=false;form.reset();$('tradeDay').value=bookDay();plan();msg.textContent='已儲存至本機。'}
   }catch{msg.textContent='無法確認股票代號，請稍後重試。'}
   finally{$('saveTrade').disabled=false}
  }
@@ -733,12 +739,25 @@ function initLab(){
   saveBook(book.map(t=>t===p?{...t,exit:+fd.get('sale'),exitDay:fd.get('when'),exitReason:fd.get('exitReason').trim()}:t))
  }
  $('checkBook').onclick=()=>refreshBook(true)
+ $('newPosition').onclick=()=>{
+  panelSelect($('basket'),'bookColumn')
+  $('entry').open=true
+  $('tradeCode').focus()
+  $('entry').scrollIntoView({block:'nearest'})
+ }
+ document.querySelectorAll('.showAll').forEach(btn=>btn.onclick=()=>{
+  const page=btn.closest('.page')
+  const full=page.classList.toggle('unfolded')
+  btn.textContent=full?'還原版面':'展開全頁'
+  btn.setAttribute('aria-pressed',String(full))
+  page.querySelectorAll('.desk *').forEach(node=>{if(node.scrollTop)node.scrollTop=0})
+ })
  $('logHere').onclick=()=>{
   const d=rows.at(-1)
   if(!d)return
   $('tradeCode').value=id;$('tradeDay').value=d.date;$('tradePrice').value=d.close
   $('tradeStop').value='';$('reason').value='';$('target').value='';plan()
-  location.hash='journal'
+  $('entry').open=true;location.hash='journal'
  }
  let pro=false
  try{pro=localStorage.gudongView==='pro'}catch{}
@@ -746,7 +765,55 @@ function initLab(){
  batchPromise=dailyScreen();refreshBook()
 }
 
+function drawRecent(){
+ const box=$('recentPrice'),w=box.clientWidth,h=box.clientHeight
+ if(!w||!h||rows.length<2)return
+ const sample=rows.slice(-60),p=sample.map(d=>d.close),min=Math.min(...p),max=Math.max(...p)
+ const fs=fontSize()*.87
+ const x=i=>6+(w-12)*i/(p.length-1),y=v=>h-2*fs-(h-4*fs)*(v-min)/(max-min||1)
+ html('recentPrice',svg(w,h,'<g fill="var(--muted)" font-size="'+fs+'"><text y="'+fs+'">近 '+p.length+' 日收盤走勢</text><text text-anchor="end" x="'+w+'" y="'+fs+'">'+fmt(min)+' – '+fmt(max)+'</text><text y="'+(h-4)+'">'+sample[0].date+'</text><text text-anchor="end" x="'+w+'" y="'+(h-4)+'">'+sample.at(-1).date+'</text></g>'+line(p,x,y,'var(--teal)',3)))
+}
+new ResizeObserver(drawRecent).observe($('recentPrice'))
+
+function panelSelect(page,k){
+ page.dataset.panel=k
+ page.querySelector('.desk').scrollTop=0
+ for(const b of page.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',String(b.dataset.show===k))
+}
+function initPanels(){
+ const filters=$('filterToggle')
+ filters.onclick=()=>{
+  const open=filters.getAttribute('aria-expanded')!=='true'
+  filters.setAttribute('aria-expanded',String(open))
+  filters.textContent=open?'收起篩選條件':'調整篩選條件'
+ }
+ const options={
+  clinic:[['summaryQuote','行情'],['snapshot','體檢'],['analysis','技術分析']],
+  picks:[['signals','訊號'],['research','篩選'],['test','回測']],
+  basket:[['bookColumn','持倉紀錄'],['watchlist','自選股']]
+ }
+ for(const [key,links] of Object.entries(options)){
+  const page=$(key),bar=document.createElement('div')
+  bar.className='panelNav'
+  for(const [k,label] of links){
+   const b=document.createElement('button')
+   b.textContent=label;b.dataset.show=k
+   b.setAttribute('aria-controls',k)
+   b.onclick=()=>{
+    if(k==='analysis')expand(true)
+    else if(key==='clinic'&&!expert)expand(false)
+    panelSelect(page,k)
+   }
+   bar.append(b)
+  }
+  page.querySelector('.desk').before(bar)
+  panelSelect(page,links[0][0])
+ }
+ new ResizeObserver(()=>document.documentElement.style.setProperty('--mobilebar-height',$('mobilebar').offsetHeight+'px')).observe($('mobilebar'))
+}
+
 initFour()
+initPanels()
 $('recheck').onclick=()=>{$('reload').click()}
 initLab()
 navigate()

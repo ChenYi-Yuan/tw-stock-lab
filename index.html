@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0d1522">
 <link rel="icon" type="image/png" href="gudong.png">
 <title>股董｜台股分析與策略回測</title>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 <div id="mast"><header>
 <div class="wrap toolbar">
 <a class="logo" href="#today"><i aria-hidden="true"></i><span>股董</span></a>
@@ -37,22 +37,29 @@
 
 </div>
 <div class="page" id="clinic" hidden>
-<div class="row title"><h1>個股分析</h1><span id="status" role="status">正在取得日線…</span><button id="refresh" class="primary">更新日線</button></div>
-<a id="alertLink" href="#history" role="status"></a>
-<section><div id="quote"></div><div id="stats"></div>
-<div class="brief">
-<div id="words"></div></div><div id="health" class="metrics"></div><div id="radar"></div>
-<div class="row actions"><button id="abacus" class="primary" aria-expanded="false" aria-controls="analysis">展開技術分析</button><a href="#history">歷史比對</a><a href="#test">策略回測</a><button id="logHere">新增持倉</button><button data-export="clinic">儲存分析圖</button><button data-share="clinic">分享</button><small id="clinicNote" role="status"></small></div></section>
-<div id="analysis" hidden><div class="grid"><section><div class="row tools"><div id="ranges"></div><label><input type="checkbox" id="ma" checked> 均線</label><select id="mode" aria-label="圖表類型"><option>走勢線</option><option>K 線</option></select></div>
-<div class="forPro"><label class="row"><input type="checkbox" id="costLines" checked>疊加近 20 日買超加權均價</label><small>紫色虛線為外資，金色為投信。以買超股數加權當日收盤價，僅估算買超期間價格，無法代表實際持倉成本。資料不全時不畫線。</small></div><div id="legend"></div><div id="plot"><div id="chart"></div><div id="tip" hidden></div></div>
-</section><aside><section id="guide"></section><section><h2>法人買賣超</h2><div id="funds"></div></section></aside>
-<div id="proRadar" style="grid-column:1/-1"></div><section id="history" style="grid-column:1/-1"><div class="row"><h2>歷史相似曲線</h2><select id="year" aria-label="比對年份"><option value="0">全部年份</option></select></div><div id="match"></div><a href="#lab">到策略實驗室查看多期統計 →</a></section>
-</div>
-</div></div>
-<div class="page" id="picks" hidden>
-<div class="row title"><h1>科技選股與回測</h1><small id="batchDate"></small><button id="recheck">重新檢查</button></div>
-<div class="project" id="labJump"><a href="#lab">策略實驗室 →</a></div>
-<section id="lab">
+<div class="row title"><h1>個股分析</h1><span id="status" role="status">正在取得日線…</span><button id="refresh" class="primary">更新日線</button><button class="showAll" aria-pressed="false">展開全頁</button></div><a id="alertLink" href="#history" role="status"></a>
+<div class="desk clinicDesk">
+<section id="summaryQuote"><div id="quote"></div><div id="stats"></div>
+<div class="brief"><div id="words"></div></div><div id="recentPrice"></div><div class="row actions"><button id="abacus" class="primary" aria-expanded="false" aria-controls="analysis">展開技術分析</button><a href="#history">歷史比對</a><a href="#test">策略回測</a><button id="logHere">新增持倉</button><button data-export="clinic">儲存分析圖</button><button data-share="clinic">分享</button><small id="clinicNote" role="status"></small></div></section>
+<section id="snapshot"><h2>關鍵數據</h2><div id="health" class="metrics"></div><div id="radar"></div></section>
+<div id="analysis" hidden><div class="grid"><section id="technical"><div class="row tools"><div id="ranges"></div><label><input type="checkbox" id="ma" checked> 均線</label><select id="mode" aria-label="圖表類型"><option>走勢線</option><option>K 線</option></select></div><div class="forPro costInfo"><label class="row"><input type="checkbox" id="costLines" checked>疊加近 20 日買超加權均價</label><details><summary>均價說明</summary><small>紫色虛線為外資，金色為投信。以買超股數加權當日收盤價，僅估算買超期間價格，無法代表實際持倉成本。資料不全時不畫線。</small></details></div><div id="legend"></div><div id="plot"><div id="chart"></div><div id="tip" hidden></div></div>
+</section><aside id="stockMore"><details open><summary>策略檢核</summary><div id="guide"></div></details><details><summary>法人買賣超</summary><div id="funds"></div></details><details class="forPro"><summary>融資、融券與估值</summary><div id="proRadar"></div></details></aside>
+</div></div></div><section id="history" style="grid-column:1/-1"><div class="row"><h2>歷史相似曲線</h2><select id="year" aria-label="比對年份"><option value="0">全部年份</option></select></div><div id="match"></div><a href="#lab">到策略實驗室查看多期統計 →</a></section></div>
+<div class="page" id="picks" hidden><div class="row title"><h1>科技選股與回測</h1><small id="batchDate"></small><button id="recheck">重新檢查</button><a href="#lab">策略實驗室</a><a class="forPro" href="#test">個股回測</a><a class="forPro returnSignals" href="#picks">策略訊號</a><button class="showAll" aria-pressed="false">展開全頁</button></div>
+<div class="desk picksDesk">
+<div id="signals"><section id="screen" role="status">讀取每日策略…</section><section><details><summary>散戶反指標雷達</summary><p>融資與交易量只描述市場活動，無法證明主力出貨或融資斷頭。點選個股查看檢核規則。</p><div id="batchRadar"></div></details></section></div>
+<section id="research" class="forPro">
+<h2>量化策略篩選器</h2><p>5 年歷史模擬 · 停損 5% · 已扣估計交易成本</p>
+<button id="filterToggle" aria-controls="filters" aria-expanded="false">調整篩選條件</button><form class="row" id="filters">
+<label>策略<select id="ruleFilter"><option value="all">全部策略</option><option value="0">均線排列</option><option value="1">10 日動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></label>
+<label>績效門檻<select id="passFilter"><option value="all">全部研究樣本</option><option value="pass">通過雙期間檢核</option></select></label>
+<label>最低勝率 %<input id="minWin" type="number" min="0" max="100" value="0"></label>
+<label>回撤上限 %<input id="maxLoss" type="number" min="0" max="100" value="100"></label>
+<label>期望值下限 %<input id="minMean" type="number" step="0.1" placeholder="不限"></label><button type="reset">重設</button></form>
+<p id="found" role="status"></p>
+<div class="matrix" tabindex="0" aria-label="可水平捲動的策略回測表"><table><thead><tr><th>個股</th><th>策略</th><th>勝率</th><th>每筆期望值</th><th>最大回撤</th><th>淨報酬</th><th>0050</th><th>平倉</th><th>檢核結果</th></tr></thead><tbody id="resultsTable"></tbody></table></div>
+<small>點選個股可調整回測參數。可捲動查看完整表格。</small></section><section id="test"><div class="row"><h2 id="tested">個股回測</h2><select id="strategy" aria-label="回測策略"><option value="0">MA 均線</option><option value="1">ROC 動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></div><div class="row actions"><select id="horizon" aria-label="回測期間"><option value="5">近 5 年</option><option value="3">近 3 年</option></select><label for="stopRate">停損 <output id="stopText">5%</output></label></div><input type="range" id="stopRate" min="1" max="20" step=".5" value="5"><div id="report"></div></section>
+</div><section id="lab">
 <div class="row"><h2>策略實驗室</h2><select id="labCode" aria-label="研究股票"><option value="2330">2330 台積電</option></select></div>
 <div id="labResult">正在載入研究樣本…</div>
 <details><summary>研究方法與限制</summary>
@@ -61,27 +68,11 @@
 <p>每輪依過去 480 個交易日的淨報酬排序。至少平倉 5 筆、每筆平均與累計淨報酬均為正才入選，同分採表列順序。無合格策略時持有現金。隨後 240 個交易日固定使用所選策略，再往前推進 240 日。示例門檻未經獨立實盤驗證。</p>
 <p>每輪從現金開始，收盤判斷、次日開盤成交，期末按收盤扣預估賣出成本後結算。0050 每輪首日開盤買入、末日收盤結算，三輪複利串接。每邊手續費估 0.1425%，賣出稅一般股票估 0.3%、00 開頭估 0.1%。未計滑價、最低手續費與成交限制。回撤依每日淨值高點計算，勝率與平均僅計已平倉交易。</p>
 <p>排程涵蓋十檔指定股票，存在選樣偏差。可用頂部搜尋切換個股，完整資料載入後可在下方調整停損。下拉選單只切換實驗室樣本。驗證期為歷史資料，無法保證未來績效。</p>
-</details><div class="row"><a href="#test">個股回測設定</a><a href="#journal">記錄模擬交易 →</a></div></section>
-<section id="screen" role="status">讀取每日策略…</section>
-<section id="research" class="forPro">
-<h2>量化策略篩選器</h2><p>5 年歷史模擬 · 停損 5% · 已扣估計交易成本</p>
-<form class="row" id="filters">
-<label>策略<select id="ruleFilter"><option value="all">全部策略</option><option value="0">均線排列</option><option value="1">10 日動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></label>
-<label>績效門檻<select id="passFilter"><option value="all">全部研究樣本</option><option value="pass">通過雙期間檢核</option></select></label>
-<label>最低勝率 %<input id="minWin" type="number" min="0" max="100" value="0"></label>
-<label>回撤上限 %<input id="maxLoss" type="number" min="0" max="100" value="100"></label>
-<label>期望值下限 %<input id="minMean" type="number" step="0.1" placeholder="不限"></label><button type="reset">重設</button></form>
-<p id="found" role="status"></p>
-<div class="matrix" tabindex="0" aria-label="可水平捲動的策略回測表"><table><thead><tr><th>個股</th><th>策略</th><th>勝率</th><th>每筆期望值</th><th>最大回撤</th><th>淨報酬</th><th>0050</th><th>平倉</th><th>檢核結果</th></tr></thead><tbody id="resultsTable"></tbody></table></div>
-<small>點選個股可調整回測參數。每筆期望值為已平倉交易的平均淨報酬。研究表包含未通過條件的策略。</small></section>
-<section><details><summary>散戶反指標雷達</summary><p>融資與交易量只描述市場活動，無法證明主力出貨或融資斷頭。點選個股查看檢核規則。</p><div id="batchRadar"></div></details></section>
-<section id="test"><div class="row"><h2 id="tested">個股回測</h2><select id="strategy" aria-label="回測策略"><option value="0">MA 均線</option><option value="1">ROC 動能</option><option value="2">KD 交叉</option><option value="3">外資連買</option></select></div>
-<div class="row actions"><select id="horizon" aria-label="回測期間"><option value="5">近 5 年</option><option value="3">近 3 年</option></select><label for="stopRate">停損 <output id="stopText">5%</output></label></div>
-<input type="range" id="stopRate" min="1" max="20" step=".5" value="5"><div id="report"></div></section></div>
-<div class="page" id="basket" hidden>
-<div class="row title"><h1>持倉管理</h1><a href="#watchlist">自選股 ↓</a></div>
-<section id="positionsTop" class="forPro"></section><section><label class="capital">模擬本金（元）<input id="capital" type="number" min="1" step="1" value="1000000"></label><div id="wealth"></div></section><section id="journal"><div class="row"><h2>模擬交易紀錄</h2><button id="checkBook">更新收盤檢查</button></div>
-<p>僅在這個瀏覽器保存。報價查詢會送出股票代號，買進理由與金額不會上傳。單筆以原始報價計算，遇分割、除權息需自行核對股數與停損價。</p>
+</details><div class="row"><a href="#test">個股回測設定</a><a href="#journal">記錄模擬交易 →</a></div></section></div>
+<div class="page" id="basket" hidden><div class="row title"><h1>持倉管理</h1><a href="#watchlist">自選股</a><a href="#savings">定期定額試算</a><button class="primary" id="newPosition">新增持倉</button><button class="showAll" aria-pressed="false">展開全頁</button></div>
+<div class="desk basketDesk">
+<div id="bookColumn"><section id="positionsTop" class="forPro"></section><section id="balance"><label class="capital">模擬本金（元）<input id="capital" type="number" min="1" step="1" value="1000000"></label><div id="wealth"></div></section><section id="journal"><div class="row"><h2>模擬交易紀錄</h2><button id="checkBook">更新收盤檢查</button></div>
+<details id="entry"><summary>新增模擬交易與停損設定</summary><p>僅在這個瀏覽器保存。報價查詢會送出股票代號，買進理由與金額不會上傳。單筆以原始報價計算，遇分割、除權息需自行核對股數與停損價。</p>
 <form id="journalForm" class="row">
 <label>股票代號<input id="tradeCode" name="code" required maxlength="7" placeholder="2330"></label>
 <label>買進日<input type="date" id="tradeDay" name="day" required></label>
@@ -94,17 +85,15 @@
 <label>獲利與風險比<input id="reward" type="number" min=".1" max="100" step=".1" value="2"></label>
 <button type="button" id="applyPlan">帶入停損與停利</button></div><div class="metrics" id="plan"></div>
 <small>以買進價及自訂比例試算，點位未校正交易跳動單位。僅供模擬。</small></div>
-<button class="primary" id="saveTrade">儲存模擬持倉</button></form>
-<p id="journalMsg" role="status"></p><div id="holdings"></div></section><div class="row title" id="watchlist"><h1>自選股</h1><button id="basketRefresh">更新自選</button><button id="edit">編輯</button></div>
-<div class="grid"><section><div id="watch"></div><small>自選股僅儲存於此瀏覽器。</small></section>
-<section><h2>定期定額試算</h2><p>每月投入 <output id="money"></output> 元</p><input aria-label="每月投入金額" id="monthly" type="range" min="1000" max="50000" value="5000" step="1000">
+<button class="primary" id="saveTrade">儲存模擬持倉</button></form></details><p id="journalMsg" role="status"></p><div id="holdings"></div></section>
+</div><section id="watchlist"><div class="row"><h2>自選股</h2><button id="basketRefresh">更新自選</button><button id="edit">編輯</button></div><div id="watch"></div><small>自選股僅儲存於此瀏覽器。</small></section>
+<section id="savings"><h2>定期定額試算</h2><p>每月投入 <output id="money"></output> 元</p><input aria-label="每月投入金額" id="monthly" type="range" min="1000" max="50000" value="5000" step="1000">
 <p>存 <output id="years"></output> 年</p><input aria-label="投入年數" id="term" type="range" min="1" max="30" value="10">
 <p>假設年殖利率 <output id="rate"></output>%</p><input aria-label="年殖利率" id="yield" type="range" min="0" max="10" step=".5" value="4"><div id="saving" class="metrics"></div>
-<small>假設每月底投入、股價不變，股息按月再投入，不計稅費。月均股息為期末停止再投入後的估算，實際配息金額與時程可能不同。</small></section></div>
-</div>
+<small>假設每月底投入、股價不變，股息按月再投入，不計稅費。月均股息為期末停止再投入後的估算，實際配息金額與時程可能不同。</small></section></div></div>
 <footer><details><summary>資料來源與風險揭露<span>僅供研究參考，歷史績效不代表未來報酬。</span></summary><p>備援資料由臺灣證券交易所提供，採用<a href="https://data.gov.tw/dataset/11549">個股日成交資訊</a>與<a href="https://data.gov.tw/dataset/11755">加權指數歷史資料</a>，依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>利用。</p>
 <p>本網站採用 <a href="https://finmind.github.io/tutor/TaiwanMarket/Technical/">FinMind</a> 日線資料。行情與持倉採原始價格，策略回測依除權息與分割參考價調整，價格以新臺幣計價。除權息、股票分割及資料缺漏可能影響分析結果。</p>
 <p>技術指標與策略回測僅供研究參考，不構成個別投資建議。歷史績效不代表未來報酬，投資人應自行評估市場風險及承受損失的能力。</p></details></footer>
 </main>
 
-<script src="engine.js?v=13"></script><script src="lab.js?v=13"></script><script src="views.js?v=13"></script><script src="app.js?v=13"></script></html>
+<script src="engine.js?v=14"></script><script src="lab.js?v=14"></script><script src="views.js?v=14"></script><script src="app.js?v=14"></script></html>

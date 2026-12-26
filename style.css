@@ -649,3 +649,225 @@ footer p{margin:.45rem 0;line-height:1.6}
  .compact.pro #today .title{margin:.3rem 0}
  .compact.pro #indexChart{min-height:7rem}
 }
+
+/* 主要頁面與可展開明細 */
+.desk{--g:.8rem;display:grid;gap:var(--g);min-width:0}
+.desk>*{min-width:0}
+#history:not(:target),#savings:not(:target),.pro #snapshot{display:none}
+#history,#savings{margin-top:1rem}
+#picks .desk section,#journal,#positionsTop,#analysis,.pro #clinic #analysis{margin:0}
+#bookColumn,#signals{display:flex;flex-direction:column;gap:var(--g)}
+#journal,#screen{flex:1}
+#watchlist .row{gap:.5rem}
+#stockMore{display:flex;flex-direction:column;gap:.5rem}
+#stockMore details{margin:0}
+#proRadar #radar{padding:.6rem}
+#stockMore #guide{padding:.3rem .6rem;border-radius:.5rem}
+#technical .tools{margin:0 0 .4rem}
+.costInfo{display:flex;align-items:baseline;justify-content:space-between;gap:.35rem;flex-wrap:wrap}
+.costInfo label{font-weight:normal}
+.costInfo summary{border:0;background:none;min-height:0;padding:.3rem}
+.costInfo details[open]{width:100%}
+#entry>summary{margin:.5rem 0}
+#journalMsg:empty{display:none}
+#test .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+#signals .screenRow{padding:.5rem 0}
+#signals .screenRow .screenRow{padding-bottom:0}
+#positionsTop .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+#report>p{margin:.4rem 0}
+#report details{margin-top:.5rem}
+#balance .capital{max-width:none;flex-direction:row;align-items:center;flex-wrap:wrap}
+#capital{flex:1;min-width:7rem}
+#wealth:has(>p:only-child) p{margin-bottom:0}
+#watch .columns{position:sticky;top:0;background:var(--panel);z-index:1}
+#analysis .grid{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:var(--g)}
+#research th[scope=row]{text-align:left}
+#research th[scope=row],#research thead th:first-child{position:sticky;left:0;background:var(--control)}
+#research thead th:first-child{z-index:2}
+#research #found{margin:.35rem 0}
+#research .matrix{margin-bottom:.35rem}
+#research tbody th button{background:var(--panel)}
+#alertLink:not(:empty){margin-bottom:.35rem;padding:.2rem .6rem}
+@media(min-width:961px){
+ main:has(>.page:not([hidden],#today)){
+  display:flex;flex-direction:column;min-height:calc(var(--market-height) - var(--mast,0px))
+ }
+ main:has(>.page:not([hidden],#today,.unfolded)):not(:has(#history:target,#lab:target,#savings:target,footer details[open],#alarm:not(:empty))){
+  height:calc(var(--market-height) - var(--mast,0px))
+ }
+ .page:not([hidden],#today){display:flex;flex-direction:column;flex:1;min-height:0}
+ .page:not(#today)>.title{margin:.75rem 0;gap:.85rem}
+ .page:not(#today)>.title a{padding:.3rem 0}
+ .compact .page:not(#today)>.title{margin:.5rem 0}
+ .desk{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(0,1fr)}
+ .desk>*{min-height:0}
+ .compact .desk{--g:.55rem}
+ .compact .desk section,.compact .desk>section{padding:.7rem}
+ .page:not(.unfolded) .desk>:is(section,#bookColumn,#signals),.page:not(.unfolded) #stockMore,.page:not(.unfolded) #technical{overflow:auto;scrollbar-color:var(--edge) transparent}
+ #signals section,#bookColumn section{flex-shrink:0}
+ #watchlist{display:flex;flex-direction:column}
+ #watchlist>.row{margin-bottom:.3rem}
+ #watchlist #watch{flex:1}
+ #watchlist>.row h2{margin-right:auto}
+ .basketDesk{grid-template-columns:minmax(0,1.28fr) minmax(0,1fr)}
+ .picksDesk{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+ .pro .picksDesk{grid-template-columns:minmax(0,2.8fr) minmax(0,1fr)}
+ .pro #research{order:-1;display:flex;flex-direction:column}
+ .pro #research .matrix{flex:1;max-height:none;min-height:9rem}
+ .pro #research>p:first-of-type{margin:0 0 .45rem}
+ .pro #research .matrix th,.pro #research .matrix td{padding:.3rem .45rem}
+ .pro #picks:not(.unfolded) #test:not(:target){display:none}
+ .pro #picks:not(.unfolded):has(#test:target) #signals{display:none}
+ .pro #picks:has(#test:target) .picksDesk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .pro #picks.unfolded #test{grid-column:1/-1}
+ #summaryQuote{display:flex;flex-direction:column;gap:.7rem}
+ #summaryQuote .actions{margin:auto 0 0;gap:.5rem}
+ #summaryQuote .brief{margin:0}
+ #snapshot .gradeGrid,#health{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #snapshot .gradeGrid>div{padding:.55rem}
+ #snapshot #radar>.row{margin-top:.8rem}
+ #clinic:has(#analysis:not([hidden])) .clinicDesk{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ #clinic:has(#analysis:not([hidden])) #snapshot{display:none}
+ #clinic:has(#analysis:not([hidden])) #summaryQuote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.4rem .8rem}
+ #clinic:has(#analysis:not([hidden])) .actions{grid-column:1/-1}
+ #clinic:has(#analysis:not([hidden])) .brief{display:none}
+ #analysis .grid{height:100%;align-items:stretch;grid-template-rows:minmax(0,1fr)}
+ #technical{display:flex;flex-direction:column}
+ #technical #plot{flex:1;min-height:11rem;height:auto}
+ .compact #technical #plot{min-height:9rem;margin-top:.2rem}
+ .compact #summaryQuote .priceRow{margin:0}
+ .compact #summaryQuote .price{font-size:2.15rem}
+ .compact #summaryQuote .priceRow strong{font-size:1.15rem}
+ .compact #summaryQuote #quote h2{font-size:1.35rem}
+ .compact #snapshot .gradeGrid>div{padding:.3rem .5rem}
+ .compact #snapshot .metrics,.compact #snapshot .gradeGrid{gap:.4rem;margin:.4rem 0}
+ .compact #watch .stock{padding:.28rem .35rem}
+ .compact #watch .stock small{display:inline;margin-left:.5rem}
+ .compact #test .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .compact #test .actions{margin:.25rem 0}
+ .compact #test .metrics b{font-size:1.18rem}
+ .compact #positionsTop .metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin:.3rem 0}
+ .compact #positionsTop .metrics b{font-size:1.08rem}
+ .compact #positionsTop small{font-size:.87rem}
+ .compact #research #filters label{flex-basis:7rem}
+ .compact #research button{min-height:2.2rem}
+ .page.unfolded .desk,.page:has(#history:target,#lab:target,#savings:target) .desk{flex:none;grid-template-rows:auto}
+ .page.unfolded #research .matrix{flex:none;max-height:none}
+ .page.unfolded #analysis .grid,#clinic:has(#history:target) #analysis .grid{height:auto;grid-template-rows:auto}
+ .page.unfolded #technical #plot,#clinic:has(#history:target) #technical #plot{min-height:18rem}
+ .page.unfolded #snapshot{display:block}
+ .pro .page.unfolded #snapshot{display:none}
+}
+@media(max-width:960px){
+ .desk,#analysis .grid{grid-template-columns:minmax(0,1fr)}
+ .showAll{display:none}
+ .desk{gap:.65rem}
+ #picks .desk #research{order:-1}
+ #watchlist .row,#summaryQuote .actions{gap:.35rem}
+ #basket>.title a[href="#watchlist"]{display:inline}
+}
+
+.panelNav,.returnSignals,#picks:has(#test:target)>.title a[href="#test"],#clinic:has(#analysis:not([hidden])) #recentPrice{display:none}
+.pro #picks:has(#test:target) .returnSignals{display:inline-block}
+#recentPrice{position:relative;flex:1;min-height:7rem}
+#recentPrice svg{position:absolute;inset:0}
+.signalCounts b{font-size:1rem}
+@media(min-width:961px){
+ .compact #snapshot .gradeGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem}
+ .compact #snapshot .gradeGrid b{font-size:1rem}
+ .compact #snapshot #radar p{margin:.25rem 0}
+ .compact #snapshot #radar>.row{margin-top:.45rem}
+ .compact #snapshot .gradeGrid>div{padding:.25rem}
+ .compact #snapshot #health{margin:.2rem 0}
+ .compact #summaryQuote{gap:.35rem}
+ .compact #summaryQuote .actions{gap:.35rem .6rem}
+ .compact #summaryQuote .actions button{padding-inline:.4rem}
+ #picks.unfolded .picksDesk{grid-template-rows:auto}
+ #clinic.unfolded:has(#analysis:not([hidden])) .clinicDesk{grid-template-rows:auto auto}
+ .page:has(#history:target) .clinicDesk{grid-template-rows:auto auto!important}
+ #basket #watchlist:target{border-color:var(--teal)}
+}
+@media(max-width:960px){
+ :root{--market-height:150svh}
+ :root.compact{--market-height:100svh}
+ :root.xl{--market-height:200svh}
+ main:has(>.page:not([hidden],#today,.unfolded)):not(:has(#history:target,#lab:target,#savings:target,footer details[open],#alarm:not(:empty))){
+  display:flex;flex-direction:column;height:calc(var(--market-height) - var(--mast,0px) - var(--mobilebar-height,0px));min-height:23rem
+ }
+ .page:not([hidden],#today){display:flex;flex-direction:column;flex:1;min-height:0}
+ .page:not(#today)>.title{margin:.4rem 0;gap:.25rem .5rem}
+ .page:not(#today)>.title button{padding:.2rem .45rem;min-height:44px;flex:0 0 auto}
+ .page:not(#today)>.title h1{font-size:1.1rem;width:auto}
+ .showAll{display:inline-block}
+ .page:not(.unfolded) .panelNav{display:flex;gap:.25rem;margin-bottom:.4rem}
+ .panelNav button{flex:1;padding:.25rem .1rem;min-height:44px}
+ .panelNav button[aria-pressed=true]{background:var(--teal);color:var(--contrast)}
+ .pro [data-show=snapshot],html:not(.pro) [data-show=research],#basket>.title a[href="#watchlist"],#abacus{display:none}
+ .page:not(.unfolded) .desk{display:block;flex:1;min-height:0;overflow:auto;scrollbar-color:var(--edge) transparent}
+ .page:not(.unfolded):not([data-panel=summaryQuote]) #summaryQuote,
+ .page:not(.unfolded):not([data-panel=snapshot]) #snapshot,
+ .page:not(.unfolded):not([data-panel=analysis]) #analysis,
+ .page:not(.unfolded):not([data-panel=signals]) #signals,
+ .page:not(.unfolded):not([data-panel=research]) #research,
+ .page:not(.unfolded):not([data-panel=test]) #test,
+ .page:not(.unfolded):not([data-panel=bookColumn]) #bookColumn,
+ .page:not(.unfolded):not([data-panel=watchlist]) #watchlist{display:none}
+ .page.unfolded #abacus{display:inline-block}
+ .pro .page.unfolded #abacus{display:none}
+ #status,#batchDate{order:5;width:100%;font-size:.85rem}
+ .desk section{padding:.55rem}
+ #summaryQuote{display:flex;flex-direction:column;min-height:100%}
+ #summaryQuote .brief{margin:.25rem 0}
+ #summaryQuote .actions{margin:.35rem 0 0}
+ #quote h2{font-size:1.2rem}
+ #summaryQuote .price{font-size:1.75rem}
+ #summaryQuote .priceRow strong{font-size:1rem}
+ #summaryQuote .priceRow{margin:.1rem 0}
+ #summaryQuote #stats,#snapshot #health,#snapshot .gradeGrid,#test .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+ #summaryQuote #stats>div:nth-child(n){grid-column:auto;display:block;border:none;padding:0}
+ #summaryQuote #stats b{font-size:1rem}
+ #recentPrice{min-height:6.6rem}
+ #watchlist .row button{padding-inline:.4rem}
+ #picks .desk #research .matrix{max-height:none}
+ .compact #technical #plot{height:12rem}
+ .compact #ranges button{padding:.2rem .4rem}
+ .compact #watchlist .stock{padding:.25rem 0}
+ .compact #positionsTop .metrics b{font-size:1.05rem}
+ .compact #positionsTop .metrics{padding:.3rem;gap:.25rem}
+ .compact #basket .desk section{padding:.4rem}
+ .compact #today~.page .title h1{display:none}
+ .compact #today~.page .title{justify-content:space-between}
+ .compact footer summary span{display:none}
+ #basket #watchlist .stock span:first-child{padding:0}
+ #basket #watchlist .stock{grid-template-columns:minmax(0,1fr) auto auto}
+ #basket #watchlist .stock span:last-child{min-width:4.5rem}
+}
+#filterToggle{display:none}
+@media(min-width:961px){
+ #savings:target,.unfolded #savings:not(:target){display:block;grid-column:1/-1;margin:0}
+ html:not(.compact) #basket:not(.unfolded) .basketDesk:not(:has(#savings:target)){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+ html:not(.compact) #basket:not(.unfolded) .basketDesk:not(:has(#savings:target)) #bookColumn{grid-row:1/3}
+ html:not(.compact) #basket:not(.unfolded) #savings:not(:target){display:block;margin:0}
+ #savings p{margin:.3rem 0 0}
+ #savings input{display:block;margin:0}
+ #savings .metrics{margin:.3rem 0}
+ html:not(.compact) #watchlist .stock{padding:.28rem}
+ html:not(.compact) #watchlist .stock small{display:inline;margin-left:.45rem}
+ #basket #watchlist #watch{min-height:0;overflow-y:auto}
+ #basket.unfolded #watchlist #watch{overflow:visible}
+ .desk #savings:target{height:auto}
+}
+@media(max-width:960px){
+ #filterToggle{display:block;width:100%;color:var(--teal)}
+ #filterToggle[aria-expanded=false]+#filters{display:none}
+ #picks.unfolded #filterToggle{display:none}
+ #picks.unfolded #filters{display:flex}
+ #picks>.title a[href="#test"],.pro #picks .returnSignals{display:none}
+ #picks #research>p:first-of-type{margin:.25rem 0;font-size:.88rem}
+ #picks #research td,#picks #research th{padding:.25rem}
+ #picks #research th button{padding:.2rem;min-height:44px}
+ #basket:has(#savings:target) .desk{overflow:visible}
+ #basket:not(.unfolded):has(#savings:target) #watchlist{display:none}
+ #basket:has(#savings:target) .panelNav{display:none}
+ #basket:has(#savings:target) #savings{margin-top:0}
+}

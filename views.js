@@ -53,7 +53,7 @@ function renderScreen(){
  const {date,items,radar}=latestScreen,ok=market.at(-1)?.date===date
  const picks=dailyChoices(latestScreen,ok)
  $('batchDate').textContent=date+' 收盤 · '+radar.length+' 檔樣本'
- html('screen','<h2>策略訊號</h2>'+(picks.length?picks.map(({item,text})=>'<div class="screenRow"><b>'+text+'</b>'+screenRow(item)+'</div>').join(''):'<p>'+(ok?'今天沒有同時符合績效與進出場條件的股票。先檢查手上部位，不必為了交易而交易。':'批次資料與大盤日期未對齊，暫停列出訊號。')+'</p>')+
+ html('screen','<h2>策略訊號</h2><div class="metrics signalCounts">'+metrics([['通過績效檢核',items.filter(gates).length+' / '+items.length+' 組'],['今日訊號',ok?picks.length+' 檔':'—']])+'</div>'+(picks.length?picks.map(({item,text})=>'<div class="screenRow"><b>'+text+'</b>'+screenRow(item)+'</div>').join(''):'<p>'+(ok?'今日無符合完整條件的股票。':'批次資料與大盤日期未對齊，暫停列出訊號。')+'</p>')+
  '<details><summary>名單怎麼選？</summary><p>固定停損 5%。3 年與 5 年各平倉至少 10 筆，兩期每筆期望值與淨報酬皆為正，且各自勝過同期 0050。兩段回測重疊，無法證明未來能獲利。</p><p>兩期都出現新進場訊號、距 20 日均價不超過 3%、有融資資料且未過熱，才列為回檔觀察。兩期都觸發出場時列為轉弱。每檔限一筆，先列轉弱，再依 5 年每筆期望值排序，最多 5 檔。篩選器只影響研究表，無法放寬入選門檻。</p></details>')
  html('batchRadar',ok?radar.map(r=>'<div class="screenRow"><button data-id="'+r.id+'">'+r.id+' '+(names[r.id]||'')+'</button><span>'+(r.hot?'融資升溫、股價高檔爆量':r.low?'融資減少、法人買超':[r.delta,r.net,r.volume,r.growth].some(x=>x==null)?'部分資料不足':'未觸發')+'</span><small>融資日變動 '+percent(r.delta)+' · 融券餘額 '+fmt(r.short)+' 張 · 融券日變動 '+percent(r.shortDelta)+' · 成交量 '+fmt(r.volume)+' 倍 · 營收月增 '+percent(r.growth)+'</small></div>').join(''):'<p>等待同日資料。</p>')
  filteredTable()
