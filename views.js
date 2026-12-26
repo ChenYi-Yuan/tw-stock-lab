@@ -25,7 +25,7 @@ function dailyChoices(data,ok){
   if(!group.length)continue
   const exit=group.find(t=>t.five.next==='出場'&&t.trio.next==='出場')
   const entry=group.find(t=>t.eligible&&t.five.next==='進場'&&t.trio.next==='進場')
-  if(exit)picks.push({item:exit,text:'轉弱提醒 · 核對持倉防守線',order:0})
+  if(exit)picks.push({item:exit,text:'趨勢轉弱 · 檢查停損價',order:0})
   else if(entry&&!r.hot&&Number.isFinite(r.bias)&&Math.abs(r.bias)<=.03&&r.delta!=null)
    picks.push({item:entry,text:'接近月線 · 觀察回檔後的進場條件',order:1})
  }
@@ -53,7 +53,7 @@ function renderScreen(){
  const {date,items,radar}=latestScreen,ok=market.at(-1)?.date===date
  const picks=dailyChoices(latestScreen,ok)
  $('batchDate').textContent=date+' 收盤 · '+radar.length+' 檔樣本'
- html('screen','<h2>今日行動清單</h2>'+(picks.length?picks.map(({item,text})=>'<div class="screenRow"><b>'+text+'</b>'+screenRow(item)+'</div>').join(''):'<p>'+(ok?'今天沒有同時符合績效與進出場條件的股票。先檢查手上部位，不必為了交易而交易。':'批次資料與大盤日期未對齊，暫停列出訊號。')+'</p>')+
+ html('screen','<h2>策略訊號</h2>'+(picks.length?picks.map(({item,text})=>'<div class="screenRow"><b>'+text+'</b>'+screenRow(item)+'</div>').join(''):'<p>'+(ok?'今天沒有同時符合績效與進出場條件的股票。先檢查手上部位，不必為了交易而交易。':'批次資料與大盤日期未對齊，暫停列出訊號。')+'</p>')+
  '<details><summary>名單怎麼選？</summary><p>固定停損 5%。3 年與 5 年各平倉至少 10 筆，兩期每筆期望值與淨報酬皆為正，且各自勝過同期 0050。兩段回測重疊，無法證明未來能獲利。</p><p>兩期都出現新進場訊號、距 20 日均價不超過 3%、有融資資料且未過熱，才列為回檔觀察。兩期都觸發出場時列為轉弱。每檔限一筆，先列轉弱，再依 5 年每筆期望值排序，最多 5 檔。篩選器只影響研究表，無法放寬入選門檻。</p></details>')
  html('batchRadar',ok?radar.map(r=>'<div class="screenRow"><button data-id="'+r.id+'">'+r.id+' '+(names[r.id]||'')+'</button><span>'+(r.hot?'融資升溫、股價高檔爆量':r.low?'融資減少、法人買超':[r.delta,r.net,r.volume,r.growth].some(x=>x==null)?'部分資料不足':'未觸發')+'</span><small>融資日變動 '+percent(r.delta)+' · 融券餘額 '+fmt(r.short)+' 張 · 融券日變動 '+percent(r.shortDelta)+' · 成交量 '+fmt(r.volume)+' 倍 · 營收月增 '+percent(r.growth)+'</small></div>').join(''):'<p>等待同日資料。</p>')
  filteredTable()
@@ -99,12 +99,12 @@ function portfolioData(positions,source,capital){
 }
 function drawPortfolio(){
  const capital=principal(),result=portfolioData(book,cache,capital)
- if(!result)return html('wealth','<p>'+(book.length?'請確認本金或更新收盤資料，資料未齊時暫不計算。':'還沒有交易紀錄。可從個股診斷室帶入買進資料。')+'</p>')
+ if(!result)return html('wealth','<p>'+(book.length?'請確認本金或更新收盤資料，資料未齊時暫不計算。':'還沒有交易紀錄。可從個股分析帶入買進資料。')+'</p>')
  const {points,maxOutlay}=result,end=points.at(-1),p=points.map(x=>x.ret)
  const high=Math.max(0,...p),low=Math.min(0,...p),Y=v=>16+128*(high-v)/(high-low||1)
  const path=line(p,i=>8+i*584/Math.max(1,p.length-1),Y,'var(--teal)',3)
  const graph=svg(600,165,'<path d="M0 '+Y(0)+'H600" stroke="var(--edge)" stroke-dasharray="6 4"/>'+path+'<circle cx="'+(p.length===1?8:592)+'" cy="'+Y(end.ret)+'" r="5" fill="var(--teal)"/>')
- html('wealth','<h3 class="'+color(end.pnl)+'">'+(end.pnl>0?'▲ 獲利':end.pnl<0?'▼ 虧損':'持平')+'　'+dollars(end.pnl)+'　'+pct(end.ret)+'</h3><p>'+(end.pnl<0?'阿公拍拍，先看有沒有碰到防守線。':'照原定計畫檢查停損、停利，別只看帳面漲跌。')+'</p><div class="forPro"><div class="metrics">'+metrics([['未平倉成本占本金',pct(end.invested/capital)],['模擬淨值',dollars(capital+end.pnl)],['最高累計報酬',pct(high)],['最低累計報酬',pct(low)]])+'</div><h3>總報酬曲線</h3>'+graph+'<small>'+points[0].date+' 至 '+end.date+'　虛線為 0%。以累計已實現及每日未實現淨損益除以設定本金，含預估交易成本，缺交易日沿用前收。不含配息及分割調整。</small></div>'+(maxOutlay>capital?'<p class="up">過去投入金額曾超過設定本金，請核對資金及報酬率。</p>':''))
+ html('wealth','<h3 class="'+color(end.pnl)+'">'+(end.pnl>0?'▲ 獲利':end.pnl<0?'▼ 虧損':'持平')+'　'+dollars(end.pnl)+'　'+pct(end.ret)+'</h3><p>'+(end.pnl<0?'請檢查停損條件。':'請核對停損與停利設定。')+'</p><div class="forPro"><div class="metrics">'+metrics([['未平倉成本占本金',pct(end.invested/capital)],['模擬淨值',dollars(capital+end.pnl)],['最高累計報酬',pct(high)],['最低累計報酬',pct(low)]])+'</div><h3>總報酬曲線</h3>'+graph+'<small>'+points[0].date+' 至 '+end.date+'　虛線為 0%。以累計已實現及每日未實現淨損益除以設定本金，含預估交易成本，缺交易日沿用前收。不含配息及分割調整。</small></div>'+(maxOutlay>capital?'<p class="up">過去投入金額曾超過設定本金，請核對資金及報酬率。</p>':''))
 }
 function initFour(){
  const bar=document.createElement('div')

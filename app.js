@@ -97,14 +97,14 @@ function change(d){
 }
 function quote(){
  const d=rows.at(-1),[diff,r]=change(d)
- html('quote','<div class="row"><h2>'+(names[id]||'台股')+'</h2><span class="tag">'+id+'</span><button id="star">'+(watch.includes(id)?'★ 已入籃':'☆ 加菜籃')+'</button></div><div class="priceRow '+color(diff)+'"><small>收盤</small><span class="price">'+fmt(d.close)+'</span><strong>'+(diff>0?'▲ 漲 ':diff<0?'▼ 跌 ':'平盤 ')+fmt(Math.abs(diff))+'（'+pct(r)+'）</strong></div>')
+ html('quote','<div class="row"><h2>'+(names[id]||'台股')+'</h2><span class="tag">'+id+'</span><button id="star">'+(watch.includes(id)?'★ 已自選':'☆ 加入自選')+'</button></div><div class="priceRow '+color(diff)+'"><small>收盤</small><span class="price">'+fmt(d.close)+'</span><strong>'+(diff>0?'▲ 漲 ':diff<0?'▼ 跌 ':'平盤 ')+fmt(Math.abs(diff))+'（'+pct(r)+'）</strong></div>')
  $('star').onclick=()=>toggle(id)
  html('stats',metrics([['開盤',fmt(d.open)],['最高',fmt(d.max)],['最低',fmt(d.min)],['成交量（股）',fmt(d.Trading_Volume)]]))
 }
 function toggle(k){
  if(watch.includes(k))watch=watch.filter(x=>x!==k)
  else if(watch.length<10)watch.push(k)
- else return alert('菜籃最多 10 檔，請先移除一檔。')
+ else return alert('自選股最多 10 檔，請先移除一檔。')
  try{localStorage.stockpath=JSON.stringify(watch)}catch{}
  if(rows.length)quote();renderWatch()
 }
@@ -120,7 +120,7 @@ function renderWatch(){
  const movement=r>0?'▲':r<0?'▼':''
  return '<button class="stock '+(id===k?'selected':'')+'" data-id="'+k+'" aria-pressed="'+(id===k)+'" title="'+(d?.date||'點選查詢')+'"><span>'+(names[k]||k)+'<small>'+k+(d?' · '+d.date.slice(5):'')+'</small></span><span>'+fmt(d?.close)+'</span><span class="'+color(r)+'">'+(editing?'移除':d?movement+Math.abs(r*100).toFixed(2)+'%':'查詢')+'</span></button>'
  }).join('')
- html('watch',body?'<div class="columns"><span>股名</span><span>收盤</span><span>'+(editing?'操作':'漲跌幅')+'</span></div>'+body:'<p>菜籃還是空的，搜尋個股後按「加菜籃」。</p>')
+ html('watch',body?'<div class="columns"><span>股名</span><span>收盤</span><span>'+(editing?'操作':'漲跌幅')+'</span></div>'+body:'<p>尚無自選股。</p>')
 }
 const ranges={20:'1 月',60:'3 月',120:'半年',240:'1 年',720:'3 年'}
 $('ranges').onclick=e=>{if(e.target.value){span=+e.target.value;plot()}}
@@ -257,8 +257,8 @@ let market=[],weather='',opinion='',marketSeq=0
 function theme(dark){
  document.documentElement.classList.toggle('dark',dark)
  $('tea').setAttribute('aria-pressed',String(dark))
- $('tea').textContent=dark?'宣紙色':'深茶色'
- document.querySelector('meta[name="theme-color"]').content=dark?'#211914':'#f8f2e4'
+ $('tea').textContent=dark?'淺色':'深色'
+ document.querySelector('meta[name="theme-color"]').content='#0d1522'
  try{localStorage.gudongTheme=dark?'tea':'paper'}catch{}
 }
 $('tea').onclick=()=>theme(!document.documentElement.classList.contains('dark'))
@@ -266,7 +266,7 @@ try{theme(localStorage.gudongTheme==='tea')}catch{theme(false)}
 function expand(open){
  $('analysis').hidden=!open
  $('abacus').setAttribute('aria-expanded',String(open))
- $('abacus').textContent=open?'收起詳細數據':'看阿公的算盤'
+ $('abacus').textContent=open?'收起技術分析':'展開技術分析'
  if(open&&rows.length){plot();historyMatch()}
 }
 $('abacus').onclick=()=>expand($('analysis').hidden)
@@ -294,10 +294,9 @@ function clinic(k){
 }
 function describe(data){
  const d=data.at(-1),avg=d.ma[2]
- if(!avg)return '目前的交易日還不夠，先等滿 20 日再看趨勢。'
+ if(!avg)return '未滿 20 個交易日，暫無均線。'
  const gap=d.close/avg-1
- const sky=gap>.01?'晴朗':gap<-.01?'有雨':'多雲'
- return sky+'。收盤'+(gap>=0?'高於':'低於')+'近 20 日均價 '+Math.abs(gap*100).toFixed(1)+'%，'+(sky==='晴朗'?'近期偏強，追價前先留意波動。':sky==='有雨'?'走勢偏弱，記得留意下跌風險。':'仍在均價附近，方向還不明朗。')
+ return '收盤'+(gap>=0?'高於':'低於')+' 20 日均線 '+Math.abs(gap*100).toFixed(1)+'%'
 }
 function flows(list,date,target,unit){
  const lines=list.filter(x=>x.date===date)
@@ -308,25 +307,26 @@ function flows(list,date,target,unit){
  })
  const max=Math.max(1,...totals.map(x=>Math.abs(x[1])))
  const suffix=unit===1?' 股':' 億元'
- html(target,'<small>'+date+' · '+(unit===1?'個股':'上市市場')+'</small>'+totals.map(([label,v])=>'<div class="flow"><div class="row"><strong>'+label+'</strong><span class="'+color(v)+'">'+(v===null?'暫無資料':(v>0?'買超 ':v<0?'賣超 ':'持平 ')+fmt(Math.abs(v))+suffix)+'</span></div><div><i class="'+color(v)+'" style="width:'+100*Math.abs(v)/max+'%"></i></div></div>').join('')+'<small>買超指買進比賣出多，賣超則相反。</small>')
+ html(target,'<small>'+date+' · '+(unit===1?'個股':'上市市場')+'</small>'+totals.map(([label,v])=>'<div class="flow"><div class="row"><strong>'+label+'</strong><span class="'+color(v)+'">'+(v===null?'暫無資料':(v>0?'買超 ':v<0?'賣超 ':'持平 ')+fmt(Math.abs(v))+suffix)+'</span></div><div><i class="'+color(v)+'" style="width:'+100*Math.abs(v)/max+'%"></i></div></div>').join('')+'')
  return totals[0][1]
 }
 async function loadMarket(force=false){
  const request=++marketSeq
- $('asof').textContent='阿公正在整理收盤資料…'
+ $('asof').textContent='載入收盤資料…'
  try{
  const a=await daily('TAIEX',force)
  if(request!==marketSeq)return
  market=a;marketSummary()
  const d=a.at(-1),[diff,r]=change(d)
- weather=describe(a);if(a.fallback&&!d.ma[2])weather='本月未滿 20 日，暫無月線燈號。'
+ weather=describe(a);if(a.fallback&&!d.ma[2])weather='未滿 20 個交易日，暫無月線。'
  $('asof').textContent=d.date+' 收盤 · 非即時'
- html('lead','<h2>臺灣加權指數</h2><div class="priceRow '+color(diff)+'"><span class="price">'+fmt(d.close)+'</span><strong>'+ (a.length===1?'前收暫缺':(diff>0?'▲ ':diff<0?'▼ ':'')+signed(diff)+'（'+pct(r)+'）')+'</strong></div><p>阿公看天氣　'+weather+'</p>')
+ html('lead','<h2>臺灣加權指數</h2><div class="priceRow '+color(diff)+'"><span class="price">'+fmt(d.close)+'</span><strong>'+ (a.length===1?'前收暫缺':(diff>0?'▲ ':diff<0?'▼ ':'')+signed(diff)+'（'+pct(r)+'）')+'</strong></div><p>'+weather+'</p>')
+ html('sessionStats',metrics([['開盤',fmt(d.open)],['最高',fmt(d.max)],['最低',fmt(d.min)]]))
  const amount=d.Trading_money/1e8,avg=mean(a.slice(-20).map(x=>x.Trading_money/1e8))
  $('climate').textContent='近 60 個交易日 · 成交金額 '+fmt(amount)+' 億元，較 20 日平均'+(amount>=avg?'增加 ':'減少 ')+Math.abs((amount/avg-1)*100).toFixed(1)+'%。'
  if(a.fallback){
-  $('asof').textContent=d.date+' 收盤 · 證交所備援'
-  $('climate').textContent='本月已公布 '+a.length+' 個交易日，成交金額暫缺。'
+  $('asof').textContent=d.date+' 收盤 · 證交所備援（非即時）'
+  $('climate').textContent='本月 '+a.length+' 個交易日，成交金額暫缺。'
  }
  indexChart()
  html('major','<p>正在查詢…</p>')
@@ -350,7 +350,7 @@ new ResizeObserver(indexChart).observe($('indexChart'))
 async function diagnosis(){
  const data=rows,d=data.at(-1),k=id;html('radar','正在評估融資及營收…')
  opinion=describe(data)
- $('words').textContent='阿公看走勢　'+opinion
+ $('words').textContent=opinion
  const vol=mean(data.slice(-5).map(x=>x.Trading_Volume))
  const cards=[['近 20 日均價',fmt(d.ma[2])],['成交量對比 5 日均量',data.length>=5&&vol?fmt(d.Trading_Volume/vol)+' 倍':'—'],['外資動向','查詢中'],['最近月營收','查詢中']]
  html('health',metrics(cards));html('funds','查詢中')
@@ -373,34 +373,34 @@ for(const k of ['monthly','term','yield'])$(k).oninput=calculate
 $('basketRefresh').onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;btn.textContent='更新中…';try{await loadWatch()}finally{btn.disabled=false;btn.textContent='更新自選'}}
 calculate()
 const portrait=new Image()
-portrait.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(document.querySelector('.logo svg').outerHTML)
+portrait.src='gudong.png'
 async function postcard(page,share){
  const stock=page==='clinic',a=stock?rows:market,msg=$(page+'Note')
  msg.textContent=''
  if(!a.length||a.length<2){msg.textContent='目前缺少可繪圖的歷史資料。';return}
  const d=a.at(-1),[changeValue,r]=change(d),name=stock?(names[id]||'台股')+' '+id:'臺灣加權指數'
- const title='股董 ｜ '+(stock?'阿公診斷書':'榕樹下氣象台')
+ const title='股董 ｜ '+(stock?'個股分析':'市場總覽')
  const canvas=document.createElement('canvas')
  canvas.width=1080;canvas.height=900
  const c=canvas.getContext('2d')
- function write(s,x,y,size,color='#263f34'){
+ function write(s,x,y,size,color='#17283e'){
   c.fillStyle=color;c.font='bold '+size+'px "Microsoft JhengHei", sans-serif';c.fillText(s,x,y,960)
  }
- c.fillStyle='#faf1dc';c.fillRect(0,0,1080,900)
- c.strokeStyle='#866e47';c.lineWidth=3;c.strokeRect(22,22,1036,856)
- c.fillStyle='#f1d291';c.beginPath();c.arc(902,196,120,0,7);c.fill()
+ c.fillStyle='#f6f8fb';c.fillRect(0,0,1080,900)
+ c.strokeStyle='#b18a3a';c.lineWidth=3;c.strokeRect(22,22,1036,856)
+ await portrait.decode().catch(()=>{})
  if(portrait.naturalWidth)c.drawImage(portrait,775,67,255,255)
- write(title,65,105,42,'#9e4329')
+ write(title,65,105,42,'#17395b')
  write(d.date+' 收盤',65,172,38)
  write(name,65,267,58)
  write(fmt(d.close)+'  '+pct(r),65,367,72,changeValue>=0?'#ab3024':'#176044')
  const p=a.slice(-20).map(v=>v.close),lo=Math.min(...p),hi=Math.max(...p)
  c.beginPath();p.forEach((v,i)=>c.lineTo(70+i*935/Math.max(1,p.length-1),540-(v-lo)/(hi-lo||1)*118))
- c.strokeStyle='#266857';c.lineWidth=8;c.stroke()
+ c.strokeStyle='#165781';c.lineWidth=8;c.stroke()
  write('近 '+p.length+' 個交易日走勢',65,600,30)
  const words=stock?opinion:weather
  write(words.slice(0,22),65,673,40);write(words.slice(22),65,734,40)
- write('股董  ·  FinMind 日線  ·  僅供研究參考，非投資建議',65,831,32)
+ write('股董  ·  '+(a.fallback?'證交所':'FinMind')+' 日線  ·  僅供研究參考，非投資建議',65,831,32)
  const blob=await new Promise(resolve=>canvas.toBlob(resolve))
  if(!blob){msg.textContent='無法產生圖片。';return}
  const file=new File([blob],(stock?id:'TAIEX')+'-'+d.date+'.png',{type:'image/png'})
@@ -427,19 +427,16 @@ const stopRate=()=>Number($('stopRate').value)/100
 const fetchSet=(name,k,start)=>fetchData('data?dataset='+name+(k?'&data_id='+k:'')+'&start_date='+start).catch(()=>null)
 let modeAnimation=null
 const viewNames={
- today:['戰情總覽','大盤資金戰情'],
- clinic:['個股診斷室','個股技術與籌碼'],
+ today:['市場總覽','市場資金動向'],
+ clinic:['個股分析','個股技術與籌碼'],
  picks:['今日選股','量化選股與回測'],
- basket:['個人持倉守門員','持倉與風控管理']
+ basket:['持倉管理','持倉與風控管理']
 }
 function modeTitles(pro){
  for(const [page,names] of Object.entries(viewNames)){
   const title=$(page).querySelector('h1')
   title.textContent=names[+pro]
-  const badge=document.createElement('span')
-  badge.className='viewTag'
-  badge.textContent=pro?'老司機':'少年仔'
-  title.append(badge)
+
  }
 }
 function marketSummary(){
@@ -531,7 +528,7 @@ function backtest(){
  if(result.error)return html('report','<p>'+result.error+'，無法提供本期績效。</p>')
  const r=result
  const table=metrics([['策略淨報酬',pct(r.ret)],['同期 0050',pct(r.bench)],['最大回撤',pct(r.dd)],['已平倉勝率',winRate(r)],['每筆平均淨報酬',percent(r.expect)],['已平倉筆數',r.count]])
- html('report','<p>'+r.start+' 至 '+r.end+'</p><div class="metrics">'+table+'</div><p>次日模擬動作　'+r.next+'<br>'+(r.entry?'模擬進場日 '+r.entry+'，目前停損參考 '+dollars(r.stop):'未持倉。以本次收盤試算，停損參考 '+dollars(rows.at(-1).close*(1-stop)))+'</p><details><summary>模擬交易明細（'+r.count+' 筆）</summary>'+r.log.slice().reverse().map(t=>'<p>'+t.buy+' → '+t.sell+'<br>'+ (t.stop?'停損':'策略出場')+'　'+pct(t.ret)+'</p>').join('')+'</details><details><summary>成交與成本假設</summary><p>收盤判讀，次日開盤全額模擬成交。若收盤跌幅達停損比例，次日開盤退出，跳空可能擴大損失。可買小數股。每邊手續費 0.1425%，賣出稅按股票 0.3%、00 開頭以股票型 ETF 0.1% 估算，不適用特殊稅率商品。未計最低手續費、滑價與成交限制。</p><p>利用除權息與分割參考價向前調整，比照再投入估算。基準為同期首日開盤買入 0050，末日收盤扣成本估值。未平倉損益納入淨值與回撤，勝率和每筆期望值只計已平倉交易。回測並非實際成交。</p></details>')
+ html('report','<p>'+r.start+' 至 '+r.end+'</p><div class="metrics">'+table+'</div><p>次日模擬訊號　'+r.next+'<br>'+(r.entry?'模擬進場日 '+r.entry+'，目前停損參考 '+dollars(r.stop):'未持倉。以本次收盤試算，停損參考 '+dollars(rows.at(-1).close*(1-stop)))+'</p><details><summary>模擬交易明細（'+r.count+' 筆）</summary>'+r.log.slice().reverse().map(t=>'<p>'+t.buy+' → '+t.sell+'<br>'+ (t.stop?'停損':'策略出場')+'　'+pct(t.ret)+'</p>').join('')+'</details><details><summary>成交與成本假設</summary><p>收盤判讀，次日開盤全額模擬成交。若收盤跌幅達停損比例，次日開盤退出，跳空可能擴大損失。可買小數股。每邊手續費 0.1425%，賣出稅按股票 0.3%、00 開頭以股票型 ETF 0.1% 估算，不適用特殊稅率商品。未計最低手續費、滑價與成交限制。</p><p>利用除權息與分割參考價向前調整，比照再投入估算。基準為同期首日開盤買入 0050，末日收盤扣成本估值。未平倉損益納入淨值與回撤，勝率和每筆期望值只計已平倉交易。回測並非實際成交。</p></details>')
 }
 function overlay(a,X,Y){
  if(!expert||!$('costLines').checked||quant?.data!==rows)return ''
@@ -594,7 +591,7 @@ async function macro(){
 function marketLight(d,list){
  const f=list.find(t=>t.date===d.date&&t.name==='Foreign_Investor')
  const risk=Number(d.close<d.ma[2])+Number(f?.buy<f?.sell)
- const text=!f||!d.ma[2]?'⚪ 資料未齊，暫不判讀。':risk===2?'🔴 外資賣超、指數低於月線，先檢查持倉風險。':risk?'🟡 指數與外資訊號分歧，留意部位大小。':'🟢 指數站上月線，外資未賣超，仍要留意停損。'
+ const text=!f||!d.ma[2]?'':risk===2?'外資賣超，指數低於月線':risk?'指數與外資動向分歧':'指數站上月線，外資未賣超'
  $('traffic').textContent=text
  if(expert)macro()
  renderScreen()
