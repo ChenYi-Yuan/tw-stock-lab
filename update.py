@@ -37,6 +37,27 @@ def load(code):
                 data.append([])
     return data
 
+def open_data():
+    """Official TWSE open datasets 11549 and 11755, retained for quota fallback."""
+    def get(key):
+        url='https://openapi.twse.com.tw/v1/exchangeReport/'+key
+        with urllib.request.urlopen(url,timeout=25) as response:
+            return json.load(response)
+    def iso(day):
+        return dt.date(int(day[:-4])+1911,int(day[-4:-2]),int(day[-2:])).isoformat()
+    index=[]
+    for row in get('MI_5MINS_HIST'):
+        index.append([iso(row['Date'])]+[float(row[k+'Index']) for k in ('Opening','Highest','Lowest','Closing')])
+    quotes={}
+    for row in get('STOCK_DAY_ALL'):
+        try:
+            quotes[row['Code']]=[row['Name'],iso(row['Date'])]+[float(row[k]) for k in ('OpeningPrice','HighestPrice','LowestPrice','ClosingPrice','Change','TradeVolume')]
+        except (KeyError,ValueError,TypeError):
+            continue
+    if not index or '2330' not in quotes:
+        raise ValueError('TWSE snapshot incomplete')
+    return {'index':sorted(index),'quotes':quotes}
+
 def main():
     codes=['0050','2330','2317','2454','2308','2303','2881','2882','2412','1301','3711']
     bundle={code:load(code) for code in codes}
@@ -58,6 +79,12 @@ process.stdout.write(JSON.stringify({date,items,radar}))
 """
     report=json.loads(subprocess.check_output(['node','-e',js],input=json.dumps(bundle).encode(),cwd=ROOT))
     path=ROOT/'daily.json'
+    try:
+        report['twse']=open_data()
+    except Exception as exc:
+        print('Keeping dated TWSE fallback',exc)
+        if path.exists():
+            report['twse']=json.loads(path.read_text(encoding='utf8')).get('twse')
     if path.exists() and json.loads(path.read_text(encoding='utf8'))['date']>report['date']:
         raise ValueError('Older data refused')
     path.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
